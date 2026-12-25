@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Activity,
-  BarChart3,
+  AlertTriangle,
   CheckCircle2,
-  SlidersHorizontal,
-  Users,
+  Eye,
+  TrendingDown,
+  TrendingUp,
 } from "lucide-react";
 import EChart from "./components/EChart.jsx";
 
@@ -15,10 +15,10 @@ const ARM_COLORS = {
 };
 
 const TABS = [
-  { id: "overview", label: "Executive Overview", icon: BarChart3 },
-  { id: "performance", label: "Experiment Performance", icon: Activity },
-  { id: "segments", label: "Customer Response (HTE)", icon: Users },
-  { id: "economics", label: "Business Impact Simulator", icon: SlidersHorizontal },
+  { id: "overview", label: "Executive Overview" },
+  { id: "performance", label: "Experiment Performance" },
+  { id: "segments", label: "Customer Response (HTE)" },
+  { id: "economics", label: "Business Impact Simulator" },
 ];
 
 const DIMENSIONS = [
@@ -38,7 +38,7 @@ function fmtUsd(val, digits = 2) {
   })}`;
 }
 
-function fmtPct(val, digits = 2) {
+function fmtPct(val, digits = 1) {
   return `${(val * 100).toFixed(digits)}%`;
 }
 
@@ -60,24 +60,27 @@ function buildForestPlotOption(rows, xLabel, color) {
         const r = rows[idx];
         return [
           `<strong>${r.label}</strong>`,
-          `Spend ATE: ${r.est >= 0 ? "+" : ""}${fmtUsd(r.est, 3)}`,
-          `95% CI: [${fmtUsd(r.low, 3)}, ${fmtUsd(r.high, 3)}]`,
+          `Spend ATE: ${r.est >= 0 ? "+" : ""}${fmtUsd(r.est, 2)}`,
+          `95% CI: [${fmtUsd(r.low, 2)}, ${fmtUsd(r.high, 2)}]`,
         ].join("<br/>");
       },
     },
-    grid: { left: 210, right: 32, top: 20, bottom: 48 },
+    grid: { left: 204, right: 28, top: 20, bottom: 48 },
     xAxis: {
       type: "value",
       name: xLabel,
       nameLocation: "middle",
       nameGap: 30,
       splitLine: { lineStyle: { color: "#e2e8f0", type: "dashed" } },
+      axisLine: { show: false },
+      axisTick: { show: false },
       axisLabel: { color: "#475569", formatter: (v) => `$${v.toFixed(2)}` },
     },
     yAxis: {
       type: "category",
       data: categories,
       axisLine: { lineStyle: { color: "#cbd5e1" } },
+      axisTick: { show: false },
       axisLabel: { color: "#0f172a", fontSize: 12 },
     },
     series: [
@@ -89,28 +92,28 @@ function buildForestPlotOption(rows, xLabel, color) {
           const low = api.coord([api.value(1), yIdx]);
           const mid = api.coord([api.value(2), yIdx]);
           const high = api.coord([api.value(3), yIdx]);
-          const cap = 6;
+          const cap = 5;
           return {
             type: "group",
             children: [
               {
                 type: "line",
                 shape: { x1: low[0], y1: low[1], x2: high[0], y2: high[1] },
-                style: { stroke: "#334155", lineWidth: 2 },
+                style: { stroke: "#475569", lineWidth: 1.75 },
               },
               {
                 type: "line",
                 shape: { x1: low[0], y1: low[1] - cap, x2: low[0], y2: low[1] + cap },
-                style: { stroke: "#334155", lineWidth: 2 },
+                style: { stroke: "#475569", lineWidth: 1.75 },
               },
               {
                 type: "line",
                 shape: { x1: high[0], y1: high[1] - cap, x2: high[0], y2: high[1] + cap },
-                style: { stroke: "#334155", lineWidth: 2 },
+                style: { stroke: "#475569", lineWidth: 1.75 },
               },
               {
                 type: "circle",
-                shape: { cx: mid[0], cy: mid[1], r: 5.5 },
+                shape: { cx: mid[0], cy: mid[1], r: 5 },
                 style: { fill: color, stroke: "#ffffff", lineWidth: 1.5 },
               },
             ],
@@ -120,8 +123,8 @@ function buildForestPlotOption(rows, xLabel, color) {
         markLine: {
           silent: true,
           symbol: "none",
-          lineStyle: { color: "#dc2626", type: "dashed", width: 1.5 },
-          label: { formatter: "Null ($0)", color: "#dc2626" },
+          lineStyle: { color: "#b91c1c", type: "dashed", width: 1.25 },
+          label: { formatter: "Null ($0)", color: "#b91c1c", fontSize: 11 },
           data: [{ xAxis: 0 }],
         },
       },
@@ -129,11 +132,45 @@ function buildForestPlotOption(rows, xLabel, color) {
   };
 }
 
+function StatusBadge({ severity, label }) {
+  if (severity === "priority") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">
+        <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+        {label}
+      </span>
+    );
+  }
+  if (severity === "exception") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800">
+        <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />
+        {label}
+      </span>
+    );
+  }
+  if (severity === "monitor") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">
+        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+        {label}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
 export default function App() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState("overview");
 
+  const [watchlistFilter, setWatchlistFilter] = useState("all");
   const [segArm, setSegArm] = useState("Mens E-Mail");
   const [segDim, setSegDim] = useState("prior_category_preference");
 
@@ -166,81 +203,128 @@ export default function App() {
       ),
     [data]
   );
+  const headToHeadSpend = useMemo(
+    () =>
+      data?.inference.find(
+        (r) => r.contrast_id === "mens_vs_womens" && r.outcome === "spend"
+      ),
+    [data]
+  );
+
+  // Layer 3 Actionable Exception & Priority Watchlist
+  const watchlistItems = useMemo(() => {
+    if (!data) return [];
+    const items = [];
+
+    data.segments.forEach((seg) => {
+      if (seg.spend_ate < 0) {
+        items.push({
+          id: `${seg.treatment_arm}-${seg.segment_dimension}-${seg.segment_value}`,
+          severity: "exception",
+          statusLabel: "Negative lift",
+          arm: seg.treatment_arm,
+          area: `${seg.segment_dimension}: ${seg.segment_value}`,
+          metric: `${fmtUsd(seg.spend_ate, 2)} (95% CI [${fmtUsd(seg.spend_ci_lower_95, 2)}, ${fmtUsd(seg.spend_ci_upper_95, 2)}])`,
+          sample: `n=${(seg.n_treatment + seg.n_control).toLocaleString()}`,
+          action: "Inspect creative fit and holdout variance before scaling",
+          sortKey: 0,
+        });
+      } else if (seg.spend_ci_lower_95 <= 0) {
+        items.push({
+          id: `${seg.treatment_arm}-${seg.segment_dimension}-${seg.segment_value}`,
+          severity: "monitor",
+          statusLabel: "High variance",
+          arm: seg.treatment_arm,
+          area: `${seg.segment_dimension}: ${seg.segment_value}`,
+          metric: `+${fmtUsd(seg.spend_ate, 2)} (CI crosses $0)`,
+          sample: `n=${(seg.n_treatment + seg.n_control).toLocaleString()}`,
+          action: "Collect larger sample or pool with broader category rule",
+          sortKey: 1,
+        });
+      } else if (seg.spend_ate >= 0.85) {
+        items.push({
+          id: `${seg.treatment_arm}-${seg.segment_dimension}-${seg.segment_value}`,
+          severity: "priority",
+          statusLabel: "Scale priority",
+          arm: seg.treatment_arm,
+          area: `${seg.segment_dimension}: ${seg.segment_value}`,
+          metric: `+${fmtUsd(seg.spend_ate, 2)} (CI low +${fmtUsd(seg.spend_ci_lower_95, 2)})`,
+          sample: `n=${(seg.n_treatment + seg.n_control).toLocaleString()}`,
+          action: "Prioritize in category-matched send policy with 5-10% holdout",
+          sortKey: 2,
+        });
+      }
+    });
+
+    items.sort((a, b) => a.sortKey - b.sortKey);
+    if (watchlistFilter === "exceptions") {
+      return items.filter((i) => i.severity === "exception" || i.severity === "monitor");
+    }
+    if (watchlistFilter === "priority") {
+      return items.filter((i) => i.severity === "priority");
+    }
+    return items.slice(0, 12);
+  }, [data, watchlistFilter]);
 
   const overviewSpendOption = useMemo(() => {
     if (!data) return null;
+    const ctrl = data.overview.find((r) => r.treatment_arm === "No E-Mail");
     const arms = data.overview.map((r) => r.treatment_arm);
     return {
       tooltip: {
         trigger: "axis",
         axisPointer: { type: "shadow" },
-        valueFormatter: (v) => fmtUsd(v, 4),
+        valueFormatter: (v) => fmtUsd(v, 2),
       },
-      grid: { left: 56, right: 20, top: 24, bottom: 40 },
+      grid: { left: 118, right: 44, top: 20, bottom: 40 },
       xAxis: {
-        type: "category",
-        data: arms,
-        axisLabel: { color: "#0f172a" },
+        type: "value",
+        name: "Average spend per randomized customer (USD)",
+        nameLocation: "middle",
+        nameGap: 26,
+        splitLine: { lineStyle: { color: "#e2e8f0", type: "dashed" } },
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: "#475569", formatter: (v) => `$${v.toFixed(2)}` },
       },
       yAxis: {
-        type: "value",
-        name: "USD / customer",
-        splitLine: { lineStyle: { color: "#e2e8f0", type: "dashed" } },
-        axisLabel: { color: "#475569", formatter: (v) => `$${v.toFixed(2)}` },
+        type: "category",
+        data: arms,
+        inverse: true,
+        axisLine: { lineStyle: { color: "#cbd5e1" } },
+        axisTick: { show: false },
+        axisLabel: { color: "#0f172a", fontSize: 12, fontWeight: 500 },
       },
       series: [
         {
           type: "bar",
-          barWidth: "46%",
+          barWidth: 32,
           data: data.overview.map((r) => ({
             value: Number(r.average_spend.toFixed(4)),
             itemStyle: {
               color: ARM_COLORS[r.treatment_arm] || "#1d4ed8",
-              borderRadius: [5, 5, 0, 0],
+              borderRadius: [0, 4, 4, 0],
             },
           })),
           label: {
             show: true,
-            position: "top",
+            position: "right",
             color: "#0f172a",
-            fontWeight: 600,
+            fontWeight: 500,
             formatter: (p) => fmtUsd(p.value, 2),
           },
-        },
-      ],
-    };
-  }, [data]);
-
-  const overviewFunnelOption = useMemo(() => {
-    if (!data) return null;
-    const arms = data.overview.map((r) => r.treatment_arm);
-    return {
-      tooltip: {
-        trigger: "axis",
-        axisPointer: { type: "shadow" },
-        valueFormatter: (v) => `${v.toFixed(2)}%`,
-      },
-      legend: { top: 0, textStyle: { color: "#334155" } },
-      grid: { left: 52, right: 20, top: 36, bottom: 40 },
-      xAxis: { type: "category", data: arms, axisLabel: { color: "#0f172a" } },
-      yAxis: {
-        type: "value",
-        name: "Rate (%)",
-        splitLine: { lineStyle: { color: "#e2e8f0", type: "dashed" } },
-        axisLabel: { color: "#475569", formatter: (v) => `${v}%` },
-      },
-      series: [
-        {
-          name: "Visit Rate (%)",
-          type: "bar",
-          data: data.overview.map((r) => Number((r.visit_rate * 100).toFixed(2))),
-          itemStyle: { color: "#1d4ed8", borderRadius: [4, 4, 0, 0] },
-        },
-        {
-          name: "Conversion Rate (%)",
-          type: "bar",
-          data: data.overview.map((r) => Number((r.conversion_rate * 100).toFixed(2))),
-          itemStyle: { color: "#0f766e", borderRadius: [4, 4, 0, 0] },
+          markLine: {
+            silent: true,
+            symbol: "none",
+            lineStyle: { color: "#64748b", type: "dashed", width: 1.25 },
+            label: {
+              formatter: `Control baseline (${fmtUsd(ctrl.average_spend, 2)})`,
+              color: "#475569",
+              fontSize: 11,
+              position: "insideEndTop",
+            },
+            data: [{ xAxis: ctrl.average_spend }],
+          },
         },
       ],
     };
@@ -316,16 +400,18 @@ export default function App() {
         valueFormatter: (v) => fmtUsd(v, 0),
       },
       legend: { top: 0, textStyle: { color: "#334155" } },
-      grid: { left: 78, right: 20, top: 38, bottom: 44 },
+      grid: { left: 76, right: 20, top: 36, bottom: 44 },
       xAxis: {
         type: "category",
         data: [
-          "Incremental Revenue",
-          "Incremental Contribution",
-          "Campaign Cost",
-          "Incremental Profit",
+          "Incremental revenue",
+          "Incremental contribution",
+          "Campaign cost",
+          "Incremental profit",
         ],
-        axisLabel: { color: "#0f172a", interval: 0 },
+        axisLine: { lineStyle: { color: "#cbd5e1" } },
+        axisTick: { show: false },
+        axisLabel: { color: "#0f172a", interval: 0, fontSize: 12 },
       },
       yAxis: {
         type: "value",
@@ -375,59 +461,63 @@ export default function App() {
   if (error) {
     return (
       <div className="mx-auto max-w-2xl p-8">
-        <div className="rounded-lg border border-red-200 bg-red-50 p-5 text-red-900">
-          <h2 className="text-base font-semibold">Unable to load dashboard data</h2>
+        <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-900">
+          <h2 className="text-base font-semibold">Dashboard data could not be loaded</h2>
           <p className="mt-1 text-sm">
-            Confirm the DuckDB API server is running on port 8050 (`uv run after-the-send
-            dashboard`). Error: {error}
+            Start the local DuckDB server with <code>uv run after-the-send dashboard</code> and
+            refresh this page. Detail: {error}
           </p>
         </div>
       </div>
     );
   }
 
-  if (!data || !mensSpend || !womensSpend || !econMetrics) {
+  if (!data || !mensSpend || !womensSpend || !headToHeadSpend || !econMetrics) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
-        Loading Hillstrom experiment analytics from DuckDB...
+        Loading Hillstrom experiment diagnostics from DuckDB...
       </div>
     );
   }
 
   const controlArm = data.overview.find((r) => r.treatment_arm === "No E-Mail");
+  const baseMensProfit = 100000 * mensSpend.absolute_lift * 0.35 - 1000;
 
   return (
-    <div className="min-h-screen bg-[#f7f9fb] text-slate-900">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
           <div className="flex items-center gap-3">
             <span
-              className="h-9 w-3 rounded-sm bg-gradient-to-b from-blue-700 to-teal-700"
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-xs font-semibold text-white"
               aria-hidden="true"
-            />
+            >
+              AS
+            </span>
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-slate-900">
+              <h1 className="text-base font-semibold tracking-tight text-slate-900">
                 After the Send
               </h1>
               <p className="text-xs text-slate-500">
-                Marketing Experimentation &amp; Incrementality Decision Desk
+                Marketing experimentation monitoring &amp; incrementality diagnostics
               </p>
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 tabular-nums">
-            <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+          <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 tabular-nums">
+            <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true" />
             <span>
-              Quality gate: {data.validity.overall_status} | n=
-              {data.validity.row_count.toLocaleString()} | SRM p=
-              {data.validity.srm_p_value.toFixed(4)} | max|SMD|=
-              {data.validity.max_abs_smd.toFixed(4)}
+              Validity {data.validity.overall_status} | n={data.validity.row_count.toLocaleString()} | SRM p={data.validity.srm_p_value.toFixed(4)} | max|SMD|={data.validity.max_abs_smd.toFixed(4)}
             </span>
           </div>
         </div>
 
-        <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-6" role="tablist">
-          {TABS.map(({ id, label, icon: Icon }) => {
+        <nav
+          className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-6"
+          role="tablist"
+          aria-label="Dashboard views"
+        >
+          {TABS.map(({ id, label }) => {
             const active = activeTab === id;
             return (
               <button
@@ -436,13 +526,12 @@ export default function App() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(id)}
-                className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+                className={`min-h-[44px] whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
                   active
-                    ? "border-blue-700 text-blue-700"
+                    ? "border-blue-700 text-slate-900"
                     : "border-transparent text-slate-500 hover:text-slate-900"
                 }`}
               >
-                <Icon className="h-4 w-4" />
                 {label}
               </button>
             );
@@ -450,119 +539,202 @@ export default function App() {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-7xl px-6 py-7">
+      <main className="mx-auto max-w-7xl px-6 py-6">
         {activeTab === "overview" && (
           <section className="space-y-6">
-            <div className="max-w-3xl">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-                Did the email campaign actually generate incremental revenue?
+            {/* Layer 1: Conclusion Headline + Anchored KPIs (Above the fold) */}
+            <div className="max-w-4xl">
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+                Mens E-Mail generates +{fmtUsd(mensSpend.absolute_lift, 2)}/customer (+
+                {(mensSpend.relative_lift * 100).toFixed(0)}% vs control), outperforming Womens
+                E-Mail by +{fmtUsd(headToHeadSpend.absolute_lift, 2)}
               </h2>
-              <p className="mt-1.5 text-sm text-slate-600">
-                Observed Intention-to-Treat (ITT) outcomes across 64,000 randomized retail
-                customers over a 14-day window. All spend averages include zero-spend customers to
-                prevent post-treatment selection bias.
+              <p className="mt-1 text-sm text-slate-600">
+                Intention-to-Treat monitoring across 64,000 randomized customers over 14 days
+                (zero-spend customers included in all averages).
               </p>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-lg border border-slate-200 bg-white p-5">
+              <div className="rounded-xl border border-slate-200 bg-white p-5">
                 <p className="text-xs font-medium text-slate-500">Mens E-Mail spend ATE</p>
-                <p className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
-                  +{fmtUsd(mensSpend.absolute_lift, 4)}
+                <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                  +{fmtUsd(mensSpend.absolute_lift, 2)}
                 </p>
-                <p className="mt-1 text-xs font-semibold text-emerald-700 tabular-nums">
-                  +{(mensSpend.relative_lift * 100).toFixed(1)}% vs control (Holm p{" "}
-                  {fmtP(mensSpend.p_value_holm_primary)})
+                <p className="mt-1.5 text-xs font-medium text-emerald-700 tabular-nums">
+                  +{(mensSpend.relative_lift * 100).toFixed(0)}% vs {fmtUsd(controlArm.average_spend, 2)} control (Holm p {fmtP(mensSpend.p_value_holm_primary)})
                 </p>
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-white p-5">
+              <div className="rounded-xl border border-slate-200 bg-white p-5">
                 <p className="text-xs font-medium text-slate-500">Womens E-Mail spend ATE</p>
-                <p className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
-                  +{fmtUsd(womensSpend.absolute_lift, 4)}
+                <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                  +{fmtUsd(womensSpend.absolute_lift, 2)}
                 </p>
-                <p className="mt-1 text-xs font-semibold text-emerald-700 tabular-nums">
-                  +{(womensSpend.relative_lift * 100).toFixed(1)}% vs control (Holm p{" "}
-                  {fmtP(womensSpend.p_value_holm_primary)})
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-slate-200 bg-white p-5">
-                <p className="text-xs font-medium text-slate-500">Control baseline spend</p>
-                <p className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
-                  {fmtUsd(controlArm.average_spend, 4)}
-                </p>
-                <p className="mt-1 text-xs text-slate-500 tabular-nums">
-                  Visit {fmtPct(controlArm.visit_rate)} | Conversion{" "}
-                  {fmtPct(controlArm.conversion_rate)}
+                <p className="mt-1.5 text-xs font-medium text-emerald-700 tabular-nums">
+                  +{(womensSpend.relative_lift * 100).toFixed(0)}% vs {fmtUsd(controlArm.average_spend, 2)} control (Holm p {fmtP(womensSpend.p_value_holm_primary)})
                 </p>
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-white p-5">
+              <div className="rounded-xl border border-slate-200 bg-white p-5">
+                <p className="text-xs font-medium text-slate-500">Organic control baseline</p>
+                <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                  {fmtUsd(controlArm.average_spend, 2)}
+                </p>
+                <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+                  Visit {fmtPct(controlArm.visit_rate)} | Conversion {fmtPct(controlArm.conversion_rate, 2)}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-white p-5">
                 <p className="text-xs font-medium text-slate-500">
                   Base-case Mens profit (100K)
                 </p>
-                <p className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
-                  {fmtUsd(100000 * mensSpend.absolute_lift * 0.35 - 1000, 0)}
+                <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                  +{fmtUsd(baseMensProfit, 0)}
                 </p>
-                <p className="mt-1 text-xs text-amber-700">
+                <p className="mt-1.5 text-xs text-amber-800 tabular-nums">
                   Assumption: $0.01/email, 35% margin
                 </p>
               </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
-              <article className="rounded-md border border-slate-200 border-l-4 border-l-blue-700 bg-white p-4">
-                <h3 className="text-sm font-bold text-slate-900">Statistical significance</h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Both Mens E-Mail (Holm p {fmtP(mensSpend.p_value_holm_primary)}) and Womens
-                  E-Mail (Holm p {fmtP(womensSpend.p_value_holm_primary)}) reject H0 on spend per
-                  randomized customer at alpha=0.05.
-                </p>
-              </article>
-
-              <article className="rounded-md border border-slate-200 border-l-4 border-l-teal-700 bg-white p-4">
-                <h3 className="text-sm font-bold text-slate-900">Practical significance</h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Mens E-Mail lifts average spend by +{fmtUsd(mensSpend.absolute_lift, 2)} (+
-                  {(mensSpend.relative_lift * 100).toFixed(1)}%) and conversion by +0.68 pp;
-                  Womens E-Mail lifts spend by +{fmtUsd(womensSpend.absolute_lift, 2)} (+
-                  {(womensSpend.relative_lift * 100).toFixed(1)}%).
-                </p>
-              </article>
-
-              <article className="rounded-md border border-amber-200 border-l-4 border-l-amber-600 bg-amber-50 p-4">
-                <h3 className="text-sm font-bold text-amber-950">
-                  Economic significance (assumption-driven)
+            {/* Layer 2: Asymmetric Diagnostic Split (7/5 rhythm: 1 main chart + 1 structured breakdown) */}
+            <div className="grid gap-4 lg:grid-cols-12">
+              <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-7">
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Both campaigns exceed the $0.65 organic baseline, led by Mens E-Mail
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-amber-900">
-                  At 100K customers ($0.01/email, 35% margin), projected incremental profit is{" "}
-                  {fmtUsd(100000 * mensSpend.absolute_lift * 0.35 - 1000, 0)} (Mens) and{" "}
-                  {fmtUsd(100000 * womensSpend.absolute_lift * 0.35 - 1000, 0)} (Womens).
+                <p className="mb-3 text-xs text-slate-500">
+                  Primary Overall Evaluation Criterion (OEC): average spend per randomized customer
                 </p>
-              </article>
+                <EChart option={overviewSpendOption} height={280} />
+              </div>
+
+              <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 lg:col-span-5">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Funnel diagnostic &amp; decision separation
+                  </h3>
+                  <p className="mb-4 text-xs text-slate-500">
+                    Lift is driven by higher conversion frequency, not larger buyer order size
+                  </p>
+
+                  <div className="space-y-3">
+                    {data.overview.map((row) => (
+                      <div key={row.treatment_arm} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-medium text-slate-900">{row.treatment_arm}</span>
+                          <span className="text-slate-600 tabular-nums">
+                            Visit {fmtPct(row.visit_rate)} | Conv {fmtPct(row.conversion_rate, 2)}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${Math.min(100, row.visit_rate * 480)}%`,
+                              backgroundColor: ARM_COLORS[row.treatment_arm],
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <dl className="mt-5 space-y-2.5 border-t border-slate-200 pt-4 text-xs">
+                  <div className="flex justify-between gap-3">
+                    <dt className="font-medium text-slate-700">Statistical significance</dt>
+                    <dd className="text-right text-emerald-700 font-medium">
+                      Pass (H01 &amp; H02 Holm p &lt; 0.01)
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="font-medium text-slate-700">Practical significance</dt>
+                    <dd className="text-right text-slate-600">
+                      +118% (Mens) &amp; +65% (Womens) spend lift
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="font-medium text-slate-700">Economic significance</dt>
+                    <dd className="text-right text-amber-800 font-medium">
+                      Profitable up to $0.27/email (Mens, 35% margin)
+                    </dd>
+                  </div>
+                </dl>
+              </div>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="rounded-lg border border-slate-200 bg-white p-5">
-                <h3 className="text-sm font-bold text-slate-900">
-                  Average spend per randomized customer (USD)
-                </h3>
-                <p className="mb-3 text-xs text-slate-500">
-                  Primary Overall Evaluation Criterion (OEC)
-                </p>
-                <EChart option={overviewSpendOption} height={320} />
+            {/* Layer 3: Actionable Exception & Priority Watchlist */}
+            <div className="rounded-xl border border-slate-200 bg-white p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Exception &amp; priority watchlist (threshold-based monitoring)
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Segments flagged by 95% confidence interval crossing $0, negative point lift, or
+                    high-confidence scale priority (ATE &gt;= $0.85)
+                  </p>
+                </div>
+
+                <div className="flex gap-1.5" role="group" aria-label="Watchlist filter">
+                  {[
+                    { id: "all", label: "All flagged" },
+                    { id: "exceptions", label: "Exceptions & variance" },
+                    { id: "priority", label: "Scale priority" },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setWatchlistFilter(f.id)}
+                      className={`min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        watchlistFilter === f.id
+                          ? "border-slate-900 bg-slate-900 text-white"
+                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-white p-5">
-                <h3 className="text-sm font-bold text-slate-900">
-                  Funnel rates by treatment arm (%)
-                </h3>
-                <p className="mb-3 text-xs text-slate-500">
-                  Diagnostic visit rate and secondary conversion rate
+              {watchlistItems.length === 0 ? (
+                <p className="py-6 text-center text-sm text-slate-500">
+                  No segments match this threshold filter.
                 </p>
-                <EChart option={overviewFunnelOption} height={320} />
-              </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
+                        <th className="px-3 py-2.5">Status</th>
+                        <th className="px-3 py-2.5">Campaign</th>
+                        <th className="px-3 py-2.5">Segment area</th>
+                        <th className="px-3 py-2.5">Observed spend ATE</th>
+                        <th className="px-3 py-2.5 text-right">Sample</th>
+                        <th className="px-3 py-2.5">Diagnostic next step</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 text-xs tabular-nums">
+                      {watchlistItems.map((item) => (
+                        <tr key={item.id} className="hover:bg-slate-50">
+                          <td className="px-3 py-2.5">
+                            <StatusBadge severity={item.severity} label={item.statusLabel} />
+                          </td>
+                          <td className="px-3 py-2.5 font-medium text-slate-900">{item.arm}</td>
+                          <td className="px-3 py-2.5 text-slate-700">{item.area}</td>
+                          <td className="px-3 py-2.5 font-medium text-slate-900">{item.metric}</td>
+                          <td className="px-3 py-2.5 text-right text-slate-500">{item.sample}</td>
+                          <td className="px-3 py-2.5 text-slate-600">{item.action}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </section>
         )}
@@ -570,64 +742,58 @@ export default function App() {
         {activeTab === "performance" && (
           <section className="space-y-6">
             <div className="max-w-3xl">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-                Confirmatory statistical inference
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+                All three spend contrasts remain above $0 with 95% confidence
               </h2>
-              <p className="mt-1.5 text-sm text-slate-600">
+              <p className="mt-1 text-sm text-slate-600">
                 Welch's t-test for spend per customer and two-proportion z-tests for visit and
-                conversion rates, with Holm-Bonferroni correction across the two planned primary
-                contrasts against No E-Mail control.
+                conversion, with Holm-Bonferroni adjustment across planned primary contrasts.
               </p>
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-white p-5">
-              <h3 className="text-sm font-bold text-slate-900">
-                Spend ATE forest plot with 95% confidence intervals
+            <div className="rounded-xl border border-slate-200 bg-white p-5">
+              <h3 className="text-sm font-semibold text-slate-900">
+                Spend ATE forest plot (95% confidence intervals)
               </h3>
               <p className="mb-3 text-xs text-slate-500">
-                Intervals completely to the right of $0 indicate positive incremental spend
+                Vertical dashed line marks the $0 null hypothesis anchor
               </p>
-              <EChart option={perfForestOption} height={300} />
+              <EChart option={perfForestOption} height={290} />
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-white p-5">
-              <h3 className="text-sm font-bold text-slate-900">
-                Complete inference table (all planned contrasts)
+            <div className="rounded-xl border border-slate-200 bg-white p-5">
+              <h3 className="mb-3 text-sm font-semibold text-slate-900">
+                Complete inference ledger
               </h3>
-              <p className="mb-4 text-xs text-slate-500">
-                Point estimates, 95% CIs, raw p-values, and Holm-Bonferroni adjusted p-values
-              </p>
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                    <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
                       <th className="px-3 py-2.5">Contrast</th>
                       <th className="px-3 py-2.5">Outcome</th>
                       <th className="px-3 py-2.5 text-right">Treatment</th>
                       <th className="px-3 py-2.5 text-right">Control</th>
-                      <th className="px-3 py-2.5 text-right">Abs. Lift</th>
-                      <th className="px-3 py-2.5 text-right">Rel. Lift</th>
+                      <th className="px-3 py-2.5 text-right">Abs. lift</th>
+                      <th className="px-3 py-2.5 text-right">Rel. lift</th>
                       <th className="px-3 py-2.5 text-right">95% CI</th>
                       <th className="px-3 py-2.5 text-right">Raw p</th>
                       <th className="px-3 py-2.5 text-right">Holm p</th>
-                      <th className="px-3 py-2.5">Status</th>
+                      <th className="px-3 py-2.5">Decision</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 tabular-nums">
+                  <tbody className="divide-y divide-slate-200 text-xs tabular-nums">
                     {data.inference.map((r) => {
                       const isSpend = r.outcome === "spend";
-                      const fmtVal = (v) => (isSpend ? fmtUsd(v, 4) : fmtPct(v, 2));
+                      const fmtVal = (v) => (isSpend ? fmtUsd(v, 2) : fmtPct(v, 2));
                       return (
                         <tr key={`${r.contrast_id}-${r.outcome}`} className="hover:bg-slate-50">
                           <td className="px-3 py-2.5 font-medium text-slate-900">
                             {r.treatment_arm} vs {r.control_arm}
                           </td>
-                          <td className="px-3 py-2.5 font-mono text-xs text-slate-600">
-                            {r.outcome}
-                          </td>
+                          <td className="px-3 py-2.5 font-mono text-slate-600">{r.outcome}</td>
                           <td className="px-3 py-2.5 text-right">{fmtVal(r.treatment_metric)}</td>
                           <td className="px-3 py-2.5 text-right">{fmtVal(r.control_metric)}</td>
-                          <td className="px-3 py-2.5 text-right font-semibold">
+                          <td className="px-3 py-2.5 text-right font-medium text-slate-900">
                             {r.absolute_lift >= 0 ? "+" : ""}
                             {fmtVal(r.absolute_lift)}
                           </td>
@@ -635,7 +801,7 @@ export default function App() {
                             {r.relative_lift >= 0 ? "+" : ""}
                             {(r.relative_lift * 100).toFixed(1)}%
                           </td>
-                          <td className="px-3 py-2.5 text-right text-xs text-slate-600">
+                          <td className="px-3 py-2.5 text-right text-slate-600">
                             [{fmtVal(r.ci_lower_95)}, {fmtVal(r.ci_upper_95)}]
                           </td>
                           <td className="px-3 py-2.5 text-right">{fmtP(r.p_value)}</td>
@@ -645,15 +811,16 @@ export default function App() {
                               : "secondary"}
                           </td>
                           <td className="px-3 py-2.5">
-                            <span
-                              className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                r.statistically_significant_05
-                                  ? "bg-emerald-50 text-emerald-700"
-                                  : "bg-slate-100 text-slate-600"
-                              }`}
-                            >
-                              {r.statistically_significant_05 ? "Significant" : "Not significant"}
-                            </span>
+                            {r.statistically_significant_05 ? (
+                              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">
+                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                Significant
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                                Not significant
+                              </span>
+                            )}
                           </td>
                         </tr>
                       );
@@ -668,35 +835,34 @@ export default function App() {
         {activeTab === "segments" && (
           <section className="space-y-6">
             <div className="max-w-3xl">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-                Heterogeneous treatment effects by customer segment
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+                Subgroup spend lifts vary directionally, but wide CIs warrant formal interaction checks
               </h2>
-              <p className="mt-1.5 text-sm text-slate-600">
-                Exploratory subgroup lift paired with formal HC3-robust OLS interaction Wald tests
-                (H05). Inspect confidence intervals and interaction p-values before narrowing
-                targeting policies.
+              <p className="mt-1 text-sm text-slate-600">
+                Filter by campaign arm and pre-treatment dimension to inspect subgroup lift against
+                the H05 HC3-robust Wald interaction test.
               </p>
             </div>
 
             <div className="flex flex-wrap items-end gap-4">
-              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">
+              <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
                 Campaign arm
                 <select
                   value={segArm}
                   onChange={(e) => setSegArm(e.target.value)}
-                  className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900"
+                  className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900"
                 >
                   <option value="Mens E-Mail">Mens E-Mail vs No E-Mail</option>
                   <option value="Womens E-Mail">Womens E-Mail vs No E-Mail</option>
                 </select>
               </label>
 
-              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">
+              <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
                 Segment dimension
                 <select
                   value={segDim}
                   onChange={(e) => setSegDim(e.target.value)}
-                  className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900"
+                  className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900"
                 >
                   {DIMENSIONS.map((d) => (
                     <option key={d.value} value={d.value}>
@@ -707,39 +873,39 @@ export default function App() {
               </label>
 
               {currentInteraction && (
-                <div className="ml-auto rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 tabular-nums">
+                <div className="ml-auto rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-700 tabular-nums">
                   H05 Spend interaction Wald p={fmtP(currentInteraction.p_value)} (BH p=
                   {fmtP(currentInteraction.p_value_bh)})
                 </div>
               )}
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-white p-5">
-              <h3 className="text-sm font-bold text-slate-900">
+            <div className="rounded-xl border border-slate-200 bg-white p-5">
+              <h3 className="text-sm font-semibold text-slate-900">
                 Segment spend ATE with 95% confidence intervals
               </h3>
               <p className="mb-3 text-xs text-slate-500">
-                Exploratory subgroup estimates (Benjamini-Hochberg adjusted p-values shown below)
+                Exploratory estimates; intervals crossing $0 are flagged in the Overview watchlist
               </p>
-              <EChart option={segmentForestOption} height={320} />
+              <EChart option={segmentForestOption} height={310} />
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-white p-5">
-              <h3 className="mb-3 text-sm font-bold text-slate-900">Segment detail table</h3>
+            <div className="rounded-xl border border-slate-200 bg-white p-5">
+              <h3 className="mb-3 text-sm font-semibold text-slate-900">Segment diagnostic table</h3>
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                    <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
                       <th className="px-3 py-2.5">Segment</th>
                       <th className="px-3 py-2.5 text-right">Treat n</th>
                       <th className="px-3 py-2.5 text-right">Control n</th>
-                      <th className="px-3 py-2.5 text-right">Conv. Lift</th>
+                      <th className="px-3 py-2.5 text-right">Conv. lift</th>
                       <th className="px-3 py-2.5 text-right">Spend ATE</th>
                       <th className="px-3 py-2.5 text-right">95% CI</th>
                       <th className="px-3 py-2.5 text-right">BH p-value</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 tabular-nums">
+                  <tbody className="divide-y divide-slate-200 text-xs tabular-nums">
                     {[...filteredSegments].reverse().map((r) => (
                       <tr key={r.segment_value} className="hover:bg-slate-50">
                         <td className="px-3 py-2.5 font-medium text-slate-900">
@@ -753,11 +919,11 @@ export default function App() {
                           {r.conversion_lift >= 0 ? "+" : ""}
                           {fmtPct(r.conversion_lift, 2)}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-semibold">
+                        <td className="px-3 py-2.5 text-right font-medium text-slate-900">
                           {r.spend_ate >= 0 ? "+" : ""}
-                          {fmtUsd(r.spend_ate, 3)}
+                          {fmtUsd(r.spend_ate, 2)}
                         </td>
-                        <td className="px-3 py-2.5 text-right text-xs text-slate-600">
+                        <td className="px-3 py-2.5 text-right text-slate-600">
                           [{fmtUsd(r.spend_ci_lower_95, 2)}, {fmtUsd(r.spend_ci_upper_95, 2)}]
                         </td>
                         <td className="px-3 py-2.5 text-right">{fmtP(r.spend_p_value_bh)}</td>
@@ -773,25 +939,24 @@ export default function App() {
         {activeTab === "economics" && (
           <section className="space-y-6">
             <div className="max-w-3xl">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-                Scenario-based economic impact simulator
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+                Both campaigns remain profitable unless email cost exceeds{" "}
+                {fmtUsd(econMetrics.womens.breakEvenCost, 2)}/customer
               </h2>
-              <p className="mt-1.5 text-sm text-slate-600">
-                The Hillstrom dataset does not include actual email delivery costs or product
-                COGS. Adjust the explicit business assumptions below to test profit resilience and
-                break-even thresholds.
+              <p className="mt-1 text-sm text-slate-600">
+                Stress-test incremental profit and break-even thresholds under explicit cost and
+                margin assumptions (not observed in the Hillstrom dataset).
               </p>
             </div>
 
-            <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
               <strong>Explicit assumptions notice:</strong> Target audience, email cost per
-              customer, and contribution margin are configurable business inputs, not observed
-              dataset columns.
+              customer, and contribution margin are configurable business inputs, not dataset facts.
             </div>
 
             <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-              <aside className="rounded-lg border border-slate-200 bg-white p-5">
-                <h3 className="text-sm font-bold text-slate-900">Scenario parameters</h3>
+              <aside className="rounded-xl border border-slate-200 bg-white p-5">
+                <h3 className="text-sm font-semibold text-slate-900">Scenario parameters</h3>
                 <div className="mt-3 grid grid-cols-3 gap-1.5">
                   {[
                     { id: "conservative", label: "Conservative" },
@@ -802,9 +967,9 @@ export default function App() {
                       key={p.id}
                       type="button"
                       onClick={() => applyPreset(p.id)}
-                      className={`rounded-md border px-2 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`min-h-[36px] rounded-lg border px-2 py-1.5 text-xs font-medium transition-colors ${
                         activePreset === p.id
-                          ? "border-blue-700 bg-blue-700 text-white"
+                          ? "border-slate-900 bg-slate-900 text-white"
                           : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                       }`}
                     >
@@ -819,7 +984,7 @@ export default function App() {
                       <label htmlFor="aud-slider" className="font-medium text-slate-600">
                         Target audience
                       </label>
-                      <strong className="tabular-nums text-slate-900">
+                      <strong className="font-semibold tabular-nums text-slate-900">
                         {audience.toLocaleString("en-US")}
                       </strong>
                     </div>
@@ -843,7 +1008,7 @@ export default function App() {
                       <label htmlFor="cost-slider" className="font-medium text-slate-600">
                         Email cost per customer ($)
                       </label>
-                      <strong className="tabular-nums text-slate-900">
+                      <strong className="font-semibold tabular-nums text-slate-900">
                         ${emailCost.toFixed(3)}
                       </strong>
                     </div>
@@ -867,7 +1032,9 @@ export default function App() {
                       <label htmlFor="margin-slider" className="font-medium text-slate-600">
                         Contribution margin (%)
                       </label>
-                      <strong className="tabular-nums text-slate-900">{marginPct}%</strong>
+                      <strong className="font-semibold tabular-nums text-slate-900">
+                        {marginPct}%
+                      </strong>
                     </div>
                     <input
                       id="margin-slider"
@@ -888,15 +1055,15 @@ export default function App() {
 
               <div className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-lg border border-slate-200 bg-white p-5">
+                  <div className="rounded-xl border border-slate-200 bg-white p-5">
                     <p className="text-xs font-medium text-slate-500">
                       Mens E-Mail incremental profit
                     </p>
-                    <p className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+                    <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
                       {fmtUsd(econMetrics.mens.incProfit, 0)}
                     </p>
                     <p
-                      className={`mt-1 text-xs font-semibold tabular-nums ${
+                      className={`mt-1.5 text-xs font-medium tabular-nums ${
                         econMetrics.mens.incProfit > 0 ? "text-emerald-700" : "text-red-700"
                       }`}
                     >
@@ -905,15 +1072,15 @@ export default function App() {
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-slate-200 bg-white p-5">
+                  <div className="rounded-xl border border-slate-200 bg-white p-5">
                     <p className="text-xs font-medium text-slate-500">
                       Womens E-Mail incremental profit
                     </p>
-                    <p className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+                    <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
                       {fmtUsd(econMetrics.womens.incProfit, 0)}
                     </p>
                     <p
-                      className={`mt-1 text-xs font-semibold tabular-nums ${
+                      className={`mt-1.5 text-xs font-medium tabular-nums ${
                         econMetrics.womens.incProfit > 0 ? "text-emerald-700" : "text-red-700"
                       }`}
                     >
@@ -923,14 +1090,14 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-slate-200 bg-white p-5">
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Projected incremental revenue, contribution, and profit (USD)
+                <div className="rounded-xl border border-slate-200 bg-white p-5">
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Projected revenue, contribution, cost, and profit bridge (USD)
                   </h3>
                   <p className="mb-3 text-xs text-slate-500">
-                    Live comparison of Mens E-Mail vs Womens E-Mail under selected assumptions
+                    Mens E-Mail vs Womens E-Mail under selected scenario inputs
                   </p>
-                  <EChart option={econChartOption} height={330} />
+                  <EChart option={econChartOption} height={320} />
                 </div>
               </div>
             </div>
@@ -939,8 +1106,8 @@ export default function App() {
       </main>
 
       <footer className="mx-auto max-w-7xl border-t border-slate-200 px-6 py-5 text-xs text-slate-500">
-        After the Send (DA04) | Local-first DuckDB + React/Vite + Tailwind + ECharts | Hillstrom
-        Email Analytics Challenge (64,000 customers)
+        After the Send (DA04) | DuckDB + React + Vite + Tailwind CSS + ECharts | Hillstrom Email
+        Analytics Challenge (64,000 customers)
       </footer>
     </div>
   );
