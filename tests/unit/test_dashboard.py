@@ -9,6 +9,7 @@ def test_dashboard_payload_contains_all_required_sections() -> None:
     assert payload["validity"]["overall_status"] == "PASS"
     assert len(payload["overview"]) == 3
     assert len(payload["inference"]) == 9
+    assert len(payload["robustness"]) == 3
     assert len(payload["segments"]) > 0
     assert len(payload["interactions"]) > 0
     assert len(payload["economic_assumptions"]["scenarios"]) == 3

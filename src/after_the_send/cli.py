@@ -7,7 +7,7 @@ from collections.abc import Sequence
 
 from after_the_send import __version__
 from after_the_send.config import load_settings
-from after_the_send.dashboard import serve_dashboard
+from after_the_send.dashboard import export_dashboard_snapshot, serve_dashboard
 from after_the_send.database import build_base_layers, build_marts, export_marts_to_csv
 from after_the_send.ingestion import ingest_hillstrom_dataset, load_raw_hillstrom
 from after_the_send.logging_utils import configure_logging
@@ -114,6 +114,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "report":
         results = run_analysis_suite(settings=settings)
         export_analysis_artifacts(results=results, settings=settings)
+        export_dashboard_snapshot(settings=settings)
         return 0
 
     if args.command == "run-all":

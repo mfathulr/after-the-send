@@ -42,15 +42,23 @@ function fmtPct(val, digits = 1) {
   return `${(val * 100).toFixed(digits)}%`;
 }
 
+function fmtPp(val, digits = 2) {
+  return `${val >= 0 ? "+" : ""}${(val * 100).toFixed(digits)} pp`;
+}
+
 function fmtP(val) {
   if (val === null || val === undefined || Number.isNaN(val)) return "n/a";
   if (val < 0.0001) return "< 0.0001";
   return val.toFixed(4);
 }
 
-function buildForestPlotOption(rows, xLabel, color) {
+function buildForestPlotOption(rows, xLabel, color, unit = "usd", isCompact = false) {
   const categories = rows.map((r) => r.label);
-  const customData = rows.map((r, idx) => [idx, r.low, r.est, r.high]);
+  const scale = unit === "pp" ? 100 : 1;
+  const customData = rows.map((r, idx) => [idx, r.low * scale, r.est * scale, r.high * scale]);
+
+  const formatTick = (v) => (unit === "pp" ? `${v.toFixed(1)} pp` : `$${v.toFixed(2)}`);
+  const formatVal = (v) => (unit === "pp" ? `${v >= 0 ? "+" : ""}${v.toFixed(2)} pp` : `${v >= 0 ? "+" : ""}${fmtUsd(v, 2)}`);
 
   return {
     tooltip: {
@@ -60,12 +68,12 @@ function buildForestPlotOption(rows, xLabel, color) {
         const r = rows[idx];
         return [
           `<strong>${r.label}</strong>`,
-          `Spend ATE: ${r.est >= 0 ? "+" : ""}${fmtUsd(r.est, 2)}`,
-          `95% CI: [${fmtUsd(r.low, 2)}, ${fmtUsd(r.high, 2)}]`,
+          `Point estimate: ${formatVal(r.est * scale)}`,
+          `95% CI: [${formatVal(r.low * scale)}, ${formatVal(r.high * scale)}]`,
         ].join("<br/>");
       },
     },
-    grid: { left: 204, right: 28, top: 20, bottom: 48 },
+    grid: { left: isCompact ? 120 : 204, right: 24, top: 20, bottom: 48 },
     xAxis: {
       type: "value",
       name: xLabel,
@@ -74,14 +82,19 @@ function buildForestPlotOption(rows, xLabel, color) {
       splitLine: { lineStyle: { color: "#e2e8f0", type: "dashed" } },
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: "#475569", formatter: (v) => `$${v.toFixed(2)}` },
+      axisLabel: { color: "#475569", fontSize: isCompact ? 10 : 11, formatter: formatTick },
     },
     yAxis: {
       type: "category",
       data: categories,
       axisLine: { lineStyle: { color: "#cbd5e1" } },
       axisTick: { show: false },
-      axisLabel: { color: "#0f172a", fontSize: 12 },
+      axisLabel: {
+        color: "#0f172a",
+        fontSize: isCompact ? 10 : 12,
+        width: isCompact ? 105 : 190,
+        overflow: "truncate",
+      },
     },
     series: [
       {
@@ -124,7 +137,7 @@ function buildForestPlotOption(rows, xLabel, color) {
           silent: true,
           symbol: "none",
           lineStyle: { color: "#b91c1c", type: "dashed", width: 1.25 },
-          label: { formatter: "Null ($0)", color: "#b91c1c", fontSize: 11 },
+          label: { formatter: "Null (0)", color: "#b91c1c", fontSize: 11 },
           data: [{ xAxis: 0 }],
         },
       },
@@ -167,10 +180,16 @@ function StatusBadge({ severity, label }) {
 
 export default function App() {
   const [data, setData] = useState(null);
+  const [dataSourceLabel, setDataSourceLabel] = useState("Live DuckDB API");
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState("overview");
+  const [isCompact, setIsCompact] = useState(
+    typeof window !== "undefined" ? window.innerWidth < 640 : false
+  );
 
   const [watchlistFilter, setWatchlistFilter] = useState("all");
+  const [priorityThreshold, setPriorityThreshold] = useState(0.85);
+  const [perfMetric, setPerfMetric] = useState("spend");
   const [segArm, setSegArm] = useState("Mens E-Mail");
   const [segDim, setSegDim] = useState("prior_category_preference");
 
@@ -180,13 +199,40 @@ export default function App() {
   const [marginPct, setMarginPct] = useState(35);
 
   useEffect(() => {
-    fetch("/api/dashboard-data")
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((json) => setData(json))
-      .catch((err) => setError(err.message));
+    const onResize = () => setIsCompact(window.innerWidth < 640);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const res = await fetch("/api/dashboard-data");
+        if (!res.ok) throw new Error("API unavailable");
+        const json = await res.json();
+        if (!cancelled) {
+          setData(json);
+          setDataSourceLabel("Live DuckDB API");
+        }
+      } catch {
+        try {
+          const fallback = await fetch("./dashboard-data.json");
+          if (!fallback.ok) throw new Error(`HTTP ${fallback.status}`);
+          const json = await fallback.json();
+          if (!cancelled) {
+            setData(json);
+            setDataSourceLabel("Static DuckDB snapshot");
+          }
+        } catch (err) {
+          if (!cancelled) setError(err.message);
+        }
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const mensSpend = useMemo(
@@ -211,7 +257,7 @@ export default function App() {
     [data]
   );
 
-  // Layer 3 Actionable Exception & Priority Watchlist
+  // Layer 3 Actionable Exception & Priority Watchlist with live threshold + drill-down
   const watchlistItems = useMemo(() => {
     if (!data) return [];
     const items = [];
@@ -223,8 +269,9 @@ export default function App() {
           severity: "exception",
           statusLabel: "Negative lift",
           arm: seg.treatment_arm,
+          dimension: seg.segment_dimension,
           area: `${seg.segment_dimension}: ${seg.segment_value}`,
-          metric: `${fmtUsd(seg.spend_ate, 2)} (95% CI [${fmtUsd(seg.spend_ci_lower_95, 2)}, ${fmtUsd(seg.spend_ci_upper_95, 2)}])`,
+          metric: `${fmtUsd(seg.spend_ate, 2)} (CI [${fmtUsd(seg.spend_ci_lower_95, 2)}, ${fmtUsd(seg.spend_ci_upper_95, 2)}])`,
           sample: `n=${(seg.n_treatment + seg.n_control).toLocaleString()}`,
           action: "Inspect creative fit and holdout variance before scaling",
           sortKey: 0,
@@ -235,18 +282,20 @@ export default function App() {
           severity: "monitor",
           statusLabel: "High variance",
           arm: seg.treatment_arm,
+          dimension: seg.segment_dimension,
           area: `${seg.segment_dimension}: ${seg.segment_value}`,
           metric: `+${fmtUsd(seg.spend_ate, 2)} (CI crosses $0)`,
           sample: `n=${(seg.n_treatment + seg.n_control).toLocaleString()}`,
           action: "Collect larger sample or pool with broader category rule",
           sortKey: 1,
         });
-      } else if (seg.spend_ate >= 0.85) {
+      } else if (seg.spend_ate >= priorityThreshold) {
         items.push({
           id: `${seg.treatment_arm}-${seg.segment_dimension}-${seg.segment_value}`,
           severity: "priority",
           statusLabel: "Scale priority",
           arm: seg.treatment_arm,
+          dimension: seg.segment_dimension,
           area: `${seg.segment_dimension}: ${seg.segment_value}`,
           metric: `+${fmtUsd(seg.spend_ate, 2)} (CI low +${fmtUsd(seg.spend_ci_lower_95, 2)})`,
           sample: `n=${(seg.n_treatment + seg.n_control).toLocaleString()}`,
@@ -264,7 +313,14 @@ export default function App() {
       return items.filter((i) => i.severity === "priority");
     }
     return items.slice(0, 12);
-  }, [data, watchlistFilter]);
+  }, [data, watchlistFilter, priorityThreshold]);
+
+  const inspectFromWatchlist = (arm, dimension) => {
+    setSegArm(arm);
+    setSegDim(dimension);
+    setActiveTab("segments");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const overviewSpendOption = useMemo(() => {
     if (!data) return null;
@@ -276,7 +332,7 @@ export default function App() {
         axisPointer: { type: "shadow" },
         valueFormatter: (v) => fmtUsd(v, 2),
       },
-      grid: { left: 118, right: 44, top: 20, bottom: 40 },
+      grid: { left: isCompact ? 96 : 118, right: 44, top: 20, bottom: 40 },
       xAxis: {
         type: "value",
         name: "Average spend per randomized customer (USD)",
@@ -293,7 +349,7 @@ export default function App() {
         inverse: true,
         axisLine: { lineStyle: { color: "#cbd5e1" } },
         axisTick: { show: false },
-        axisLabel: { color: "#0f172a", fontSize: 12, fontWeight: 500 },
+        axisLabel: { color: "#0f172a", fontSize: isCompact ? 11 : 12, fontWeight: 500 },
       },
       series: [
         {
@@ -318,7 +374,7 @@ export default function App() {
             symbol: "none",
             lineStyle: { color: "#64748b", type: "dashed", width: 1.25 },
             label: {
-              formatter: `Control baseline (${fmtUsd(ctrl.average_spend, 2)})`,
+              formatter: `Control (${fmtUsd(ctrl.average_spend, 2)})`,
               color: "#475569",
               fontSize: 11,
               position: "insideEndTop",
@@ -328,24 +384,28 @@ export default function App() {
         },
       ],
     };
-  }, [data]);
+  }, [data, isCompact]);
 
   const perfForestOption = useMemo(() => {
     if (!data) return null;
-    const spendRows = data.inference
-      .filter((r) => r.outcome === "spend")
+    const rows = data.inference
+      .filter((r) => r.outcome === perfMetric)
       .map((r) => ({
         label: `${r.treatment_arm} vs ${r.control_arm}`,
         low: r.ci_lower_95,
         est: r.absolute_lift,
         high: r.ci_upper_95,
       }));
-    return buildForestPlotOption(
-      spendRows,
-      "Spend ATE per customer (USD, 95% CI)",
-      "#1d4ed8"
-    );
-  }, [data]);
+    const unit = perfMetric === "spend" ? "usd" : "pp";
+    const xLabel =
+      perfMetric === "spend"
+        ? "Spend ATE per customer (USD, 95% CI)"
+        : perfMetric === "conversion"
+          ? "Conversion rate lift (percentage points, 95% CI)"
+          : "Visit rate lift (percentage points, 95% CI)";
+    const color = perfMetric === "spend" ? "#1d4ed8" : "#0f766e";
+    return buildForestPlotOption(rows, xLabel, color, unit, isCompact);
+  }, [data, perfMetric, isCompact]);
 
   const filteredSegments = useMemo(() => {
     if (!data) return [];
@@ -372,9 +432,11 @@ export default function App() {
     return buildForestPlotOption(
       rows,
       "Segment Spend ATE (USD, 95% CI)",
-      ARM_COLORS[segArm] || "#1d4ed8"
+      ARM_COLORS[segArm] || "#1d4ed8",
+      "usd",
+      isCompact
     );
-  }, [filteredSegments, segArm]);
+  }, [filteredSegments, segArm, isCompact]);
 
   const econMetrics = useMemo(() => {
     if (!mensSpend || !womensSpend) return null;
@@ -383,70 +445,78 @@ export default function App() {
       const campaignCost = audience * emailCost;
       const incRev = audience * ate;
       const incContrib = incRev * margin;
+      const cogsDeduction = incRev - incContrib;
       const incProfit = incContrib - campaignCost;
       const roi = campaignCost > 0 ? incProfit / campaignCost : 0;
       const breakEvenCost = ate * margin;
-      return { campaignCost, incRev, incContrib, incProfit, roi, breakEvenCost };
+      return { campaignCost, incRev, cogsDeduction, incContrib, incProfit, roi, breakEvenCost };
     };
     return { mens: compute(mensSpend.absolute_lift), womens: compute(womensSpend.absolute_lift) };
   }, [mensSpend, womensSpend, audience, emailCost, marginPct]);
 
-  const econChartOption = useMemo(() => {
+  // Waterfall Profit Bridge for Mens E-Mail (benchmark campaign)
+  const econBridgeOption = useMemo(() => {
     if (!econMetrics) return null;
+    const m = econMetrics.mens;
+    const rev = Math.round(m.incRev);
+    const cogs = Math.round(m.cogsDeduction);
+    const contrib = Math.round(m.incContrib);
+    const cost = Math.round(m.campaignCost);
+    const profit = Math.round(m.incProfit);
+
     return {
       tooltip: {
         trigger: "axis",
         axisPointer: { type: "shadow" },
-        valueFormatter: (v) => fmtUsd(v, 0),
+        formatter: (params) => {
+          const item = params.find((p) => p.seriesName !== "Base" && p.value !== "-");
+          if (!item) return "";
+          return `<strong>${item.name}</strong><br/>${item.seriesName}: ${fmtUsd(Number(item.value), 0)}`;
+        },
       },
-      legend: { top: 0, textStyle: { color: "#334155" } },
-      grid: { left: 76, right: 20, top: 36, bottom: 44 },
+      grid: { left: 68, right: 20, top: 24, bottom: 44 },
       xAxis: {
         type: "category",
-        data: [
-          "Incremental revenue",
-          "Incremental contribution",
-          "Campaign cost",
-          "Incremental profit",
-        ],
+        data: ["Incremental revenue", "COGS (1 - margin)", "Contribution", "Email cost", "Net profit"],
         axisLine: { lineStyle: { color: "#cbd5e1" } },
         axisTick: { show: false },
-        axisLabel: { color: "#0f172a", interval: 0, fontSize: 12 },
+        axisLabel: { color: "#0f172a", interval: 0, fontSize: isCompact ? 10 : 11 },
       },
       yAxis: {
         type: "value",
         splitLine: { lineStyle: { color: "#e2e8f0", type: "dashed" } },
-        axisLabel: {
-          color: "#475569",
-          formatter: (v) => `$${(v / 1000).toFixed(0)}k`,
-        },
+        axisLabel: { color: "#475569", formatter: (v) => `$${(v / 1000).toFixed(0)}k` },
       },
       series: [
         {
-          name: "Mens E-Mail",
+          name: "Base",
           type: "bar",
-          data: [
-            econMetrics.mens.incRev,
-            econMetrics.mens.incContrib,
-            econMetrics.mens.campaignCost,
-            econMetrics.mens.incProfit,
-          ].map((v) => Math.round(v)),
-          itemStyle: { color: ARM_COLORS["Mens E-Mail"], borderRadius: [4, 4, 0, 0] },
+          stack: "bridge",
+          silent: true,
+          itemStyle: { color: "transparent" },
+          data: [0, contrib, 0, Math.max(0, profit), 0],
         },
         {
-          name: "Womens E-Mail",
+          name: "Positive / Total",
           type: "bar",
-          data: [
-            econMetrics.womens.incRev,
-            econMetrics.womens.incContrib,
-            econMetrics.womens.campaignCost,
-            econMetrics.womens.incProfit,
-          ].map((v) => Math.round(v)),
-          itemStyle: { color: ARM_COLORS["Womens E-Mail"], borderRadius: [4, 4, 0, 0] },
+          stack: "bridge",
+          barWidth: "48%",
+          itemStyle: { color: "#1d4ed8", borderRadius: [4, 4, 0, 0] },
+          label: { show: true, position: "top", fontSize: 11, formatter: (p) => fmtUsd(p.value, 0) },
+          data: [rev, "-", contrib, "-", profit],
+        },
+        {
+          name: "Deduction",
+          type: "bar",
+          stack: "bridge",
+          barWidth: "48%",
+          itemStyle: { color: "#94a3b8", borderRadius: [4, 4, 0, 0] },
+          label: { show: true, position: "top", fontSize: 11, formatter: (p) => `-${fmtUsd(p.value, 0)}` },
+          data: ["-", cogs, "-", cost, "-"],
         },
       ],
     };
-  }, [econMetrics]);
+  }, [econMetrics, isCompact]);
 
   const applyPreset = (name) => {
     if (!data) return;
@@ -464,8 +534,8 @@ export default function App() {
         <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-900">
           <h2 className="text-base font-semibold">Dashboard data could not be loaded</h2>
           <p className="mt-1 text-sm">
-            Start the local DuckDB server with <code>uv run after-the-send dashboard</code> and
-            refresh this page. Detail: {error}
+            Start the local DuckDB server with <code>uv run after-the-send dashboard</code> or
+            export a static snapshot with <code>uv run after-the-send report</code>. Detail: {error}
           </p>
         </div>
       </div>
@@ -482,6 +552,7 @@ export default function App() {
 
   const controlArm = data.overview.find((r) => r.treatment_arm === "No E-Mail");
   const baseMensProfit = 100000 * mensSpend.absolute_lift * 0.35 - 1000;
+  const maxBreakEvenBar = Math.max(econMetrics.mens.breakEvenCost, emailCost, 0.30);
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900">
@@ -542,7 +613,7 @@ export default function App() {
       <main className="mx-auto max-w-7xl px-6 py-6">
         {activeTab === "overview" && (
           <section className="space-y-6">
-            {/* Layer 1: Conclusion Headline + Anchored KPIs (Above the fold) */}
+            {/* Layer 1: Conclusion Headline + Anchored KPIs */}
             <div className="max-w-4xl">
               <h2 className="text-xl font-semibold tracking-tight text-slate-900">
                 Mens E-Mail generates +{fmtUsd(mensSpend.absolute_lift, 2)}/customer (+
@@ -599,7 +670,7 @@ export default function App() {
               </div>
             </div>
 
-            {/* Layer 2: Asymmetric Diagnostic Split (7/5 rhythm: 1 main chart + 1 structured breakdown) */}
+            {/* Layer 2: Asymmetric 7/5 Diagnostic Split */}
             <div className="grid gap-4 lg:grid-cols-12">
               <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-7">
                 <h3 className="text-sm font-semibold text-slate-900">
@@ -646,7 +717,7 @@ export default function App() {
                 <dl className="mt-5 space-y-2.5 border-t border-slate-200 pt-4 text-xs">
                   <div className="flex justify-between gap-3">
                     <dt className="font-medium text-slate-700">Statistical significance</dt>
-                    <dd className="text-right text-emerald-700 font-medium">
+                    <dd className="text-right font-medium text-emerald-700">
                       Pass (H01 &amp; H02 Holm p &lt; 0.01)
                     </dd>
                   </div>
@@ -658,7 +729,7 @@ export default function App() {
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="font-medium text-slate-700">Economic significance</dt>
-                    <dd className="text-right text-amber-800 font-medium">
+                    <dd className="text-right font-medium text-amber-800">
                       Profitable up to $0.27/email (Mens, 35% margin)
                     </dd>
                   </div>
@@ -666,38 +737,53 @@ export default function App() {
               </div>
             </div>
 
-            {/* Layer 3: Actionable Exception & Priority Watchlist */}
+            {/* Layer 3: Actionable Exception & Priority Watchlist with Drill-Down */}
             <div className="rounded-xl border border-slate-200 bg-white p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-semibold text-slate-900">
-                    Exception &amp; priority watchlist (threshold-based monitoring)
+                    Exception &amp; priority watchlist (click Inspect to drill down into HTE)
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Segments flagged by 95% confidence interval crossing $0, negative point lift, or
-                    high-confidence scale priority (ATE &gt;= $0.85)
+                    Flags negative lift, 95% CI crossing $0, or scale priority segments above your
+                    selected ATE threshold
                   </p>
                 </div>
 
-                <div className="flex gap-1.5" role="group" aria-label="Watchlist filter">
-                  {[
-                    { id: "all", label: "All flagged" },
-                    { id: "exceptions", label: "Exceptions & variance" },
-                    { id: "priority", label: "Scale priority" },
-                  ].map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setWatchlistFilter(f.id)}
-                      className={`min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                        watchlistFilter === f.id
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                      }`}
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                    <span>Scale threshold</span>
+                    <select
+                      value={priorityThreshold}
+                      onChange={(e) => setPriorityThreshold(Number(e.target.value))}
+                      className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-900"
                     >
-                      {f.label}
-                    </button>
-                  ))}
+                      <option value={0.5}>ATE &gt;= $0.50</option>
+                      <option value={0.85}>ATE &gt;= $0.85</option>
+                      <option value={1.2}>ATE &gt;= $1.20</option>
+                    </select>
+                  </label>
+
+                  <div className="flex gap-1" role="group" aria-label="Watchlist filter">
+                    {[
+                      { id: "all", label: "All flagged" },
+                      { id: "exceptions", label: "Exceptions" },
+                      { id: "priority", label: "Scale priority" },
+                    ].map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setWatchlistFilter(f.id)}
+                        className={`min-h-[36px] rounded-lg border px-3 py-1 text-xs font-medium transition-colors ${
+                          watchlistFilter === f.id
+                            ? "border-slate-900 bg-slate-900 text-white"
+                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -715,7 +801,7 @@ export default function App() {
                         <th className="px-3 py-2.5">Segment area</th>
                         <th className="px-3 py-2.5">Observed spend ATE</th>
                         <th className="px-3 py-2.5 text-right">Sample</th>
-                        <th className="px-3 py-2.5">Diagnostic next step</th>
+                        <th className="px-3 py-2.5">Drill-down</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 text-xs tabular-nums">
@@ -728,7 +814,15 @@ export default function App() {
                           <td className="px-3 py-2.5 text-slate-700">{item.area}</td>
                           <td className="px-3 py-2.5 font-medium text-slate-900">{item.metric}</td>
                           <td className="px-3 py-2.5 text-right text-slate-500">{item.sample}</td>
-                          <td className="px-3 py-2.5 text-slate-600">{item.action}</td>
+                          <td className="px-3 py-2.5">
+                            <button
+                              type="button"
+                              onClick={() => inspectFromWatchlist(item.arm, item.dimension)}
+                              className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-blue-700 hover:border-blue-300 hover:bg-blue-50"
+                            >
+                              Inspect segment
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -743,23 +837,85 @@ export default function App() {
           <section className="space-y-6">
             <div className="max-w-3xl">
               <h2 className="text-xl font-semibold tracking-tight text-slate-900">
-                All three spend contrasts remain above $0 with 95% confidence
+                All three contrasts show statistically significant lift across visit, conversion,
+                and spend
               </h2>
               <p className="mt-1 text-sm text-slate-600">
-                Welch's t-test for spend per customer and two-proportion z-tests for visit and
-                conversion, with Holm-Bonferroni adjustment across planned primary contrasts.
+                Switch outcome metrics below to inspect 95% confidence intervals, and verify Welch
+                parametric intervals against non-parametric bootstrap intervals.
               </p>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <h3 className="text-sm font-semibold text-slate-900">
-                Spend ATE forest plot (95% confidence intervals)
-              </h3>
-              <p className="mb-3 text-xs text-slate-500">
-                Vertical dashed line marks the $0 null hypothesis anchor
-              </p>
-              <EChart option={perfForestOption} height={290} />
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Treatment effect forest plot (95% confidence intervals)
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Vertical dashed line marks the 0 null hypothesis anchor
+                  </p>
+                </div>
+
+                <div className="flex gap-1" role="group" aria-label="Outcome metric selector">
+                  {[
+                    { id: "spend", label: "Spend ATE ($)" },
+                    { id: "conversion", label: "Conversion lift (pp)" },
+                    { id: "visit", label: "Visit lift (pp)" },
+                  ].map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setPerfMetric(m.id)}
+                      className={`min-h-[36px] rounded-lg border px-3 py-1 text-xs font-medium transition-colors ${
+                        perfMetric === m.id
+                          ? "border-slate-900 bg-slate-900 text-white"
+                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <EChart option={perfForestOption} height={280} />
             </div>
+
+            {data.robustness && data.robustness.length > 0 && (
+              <div className="rounded-xl border border-slate-200 bg-white p-5">
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Robustness cross-check: Parametric Welch vs Non-Parametric Bootstrap (Spend ATE)
+                </h3>
+                <p className="mb-3 text-xs text-slate-500">
+                  2,000 reproducible bootstrap iterations (seed 42) verifying 95% CIs under
+                  zero-inflated spend skew
+                </p>
+                <div className="grid gap-3 md:grid-cols-3">
+                  {data.robustness.map((b) => {
+                    const w = data.inference.find(
+                      (r) => r.contrast_id === b.contrast_id && r.outcome === "spend"
+                    );
+                    return (
+                      <div
+                        key={b.contrast_id}
+                        className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs tabular-nums"
+                      >
+                        <p className="font-semibold text-slate-900">
+                          {b.treatment_arm} vs {b.control_arm}
+                        </p>
+                        <p className="mt-1.5 text-slate-600">
+                          Welch 95% CI: [{fmtUsd(w.ci_lower_95, 2)}, {fmtUsd(w.ci_upper_95, 2)}]
+                        </p>
+                        <p className="mt-0.5 font-medium text-blue-800">
+                          Bootstrap 95% CI: [{fmtUsd(b.bootstrap_ci_lower_95, 2)},{" "}
+                          {fmtUsd(b.bootstrap_ci_upper_95, 2)}]
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="rounded-xl border border-slate-200 bg-white p-5">
               <h3 className="mb-3 text-sm font-semibold text-slate-900">
@@ -785,6 +941,7 @@ export default function App() {
                     {data.inference.map((r) => {
                       const isSpend = r.outcome === "spend";
                       const fmtVal = (v) => (isSpend ? fmtUsd(v, 2) : fmtPct(v, 2));
+                      const fmtLift = (v) => (isSpend ? `${v >= 0 ? "+" : ""}${fmtUsd(v, 2)}` : fmtPp(v, 2));
                       return (
                         <tr key={`${r.contrast_id}-${r.outcome}`} className="hover:bg-slate-50">
                           <td className="px-3 py-2.5 font-medium text-slate-900">
@@ -794,8 +951,7 @@ export default function App() {
                           <td className="px-3 py-2.5 text-right">{fmtVal(r.treatment_metric)}</td>
                           <td className="px-3 py-2.5 text-right">{fmtVal(r.control_metric)}</td>
                           <td className="px-3 py-2.5 text-right font-medium text-slate-900">
-                            {r.absolute_lift >= 0 ? "+" : ""}
-                            {fmtVal(r.absolute_lift)}
+                            {fmtLift(r.absolute_lift)}
                           </td>
                           <td className="px-3 py-2.5 text-right">
                             {r.relative_lift >= 0 ? "+" : ""}
@@ -915,10 +1071,7 @@ export default function App() {
                           {r.n_treatment.toLocaleString()}
                         </td>
                         <td className="px-3 py-2.5 text-right">{r.n_control.toLocaleString()}</td>
-                        <td className="px-3 py-2.5 text-right">
-                          {r.conversion_lift >= 0 ? "+" : ""}
-                          {fmtPct(r.conversion_lift, 2)}
-                        </td>
+                        <td className="px-3 py-2.5 text-right">{fmtPp(r.conversion_lift, 2)}</td>
                         <td className="px-3 py-2.5 text-right font-medium text-slate-900">
                           {r.spend_ate >= 0 ? "+" : ""}
                           {fmtUsd(r.spend_ate, 2)}
@@ -1051,6 +1204,50 @@ export default function App() {
                     />
                   </div>
                 </div>
+
+                {/* Break-Even Safety Margin Indicator */}
+                <div className="mt-6 space-y-3 border-t border-slate-200 pt-4">
+                  <p className="text-xs font-semibold text-slate-900">
+                    Break-even cost headroom (vs ${emailCost.toFixed(3)} current)
+                  </p>
+                  {[
+                    {
+                      label: "Mens E-Mail",
+                      be: econMetrics.mens.breakEvenCost,
+                      color: ARM_COLORS["Mens E-Mail"],
+                    },
+                    {
+                      label: "Womens E-Mail",
+                      be: econMetrics.womens.breakEvenCost,
+                      color: ARM_COLORS["Womens E-Mail"],
+                    },
+                  ].map((row) => (
+                    <div key={row.label} className="space-y-1 text-xs">
+                      <div className="flex justify-between tabular-nums">
+                        <span className="text-slate-600">{row.label}</span>
+                        <span className="font-medium text-slate-900">
+                          Max ${row.be.toFixed(3)}/email
+                        </span>
+                      </div>
+                      <div className="relative h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${Math.min(100, (row.be / maxBreakEvenBar) * 100)}%`,
+                            backgroundColor: row.color,
+                          }}
+                        />
+                        <div
+                          className="absolute top-0 h-full w-0.5 bg-red-600"
+                          style={{
+                            left: `${Math.min(99, (emailCost / maxBreakEvenBar) * 100)}%`,
+                          }}
+                          title={`Current email cost: $${emailCost.toFixed(3)}`}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </aside>
 
               <div className="space-y-4">
@@ -1067,8 +1264,8 @@ export default function App() {
                         econMetrics.mens.incProfit > 0 ? "text-emerald-700" : "text-red-700"
                       }`}
                     >
-                      ROI {(econMetrics.mens.roi * 100).toFixed(0)}% | Break-even cost{" "}
-                      {fmtUsd(econMetrics.mens.breakEvenCost, 3)}/email
+                      ROI {(econMetrics.mens.roi * 100).toFixed(0)}% | Revenue{" "}
+                      {fmtUsd(econMetrics.mens.incRev, 0)}
                     </p>
                   </div>
 
@@ -1084,20 +1281,21 @@ export default function App() {
                         econMetrics.womens.incProfit > 0 ? "text-emerald-700" : "text-red-700"
                       }`}
                     >
-                      ROI {(econMetrics.womens.roi * 100).toFixed(0)}% | Break-even cost{" "}
-                      {fmtUsd(econMetrics.womens.breakEvenCost, 3)}/email
+                      ROI {(econMetrics.womens.roi * 100).toFixed(0)}% | Revenue{" "}
+                      {fmtUsd(econMetrics.womens.incRev, 0)}
                     </p>
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-white p-5">
                   <h3 className="text-sm font-semibold text-slate-900">
-                    Projected revenue, contribution, cost, and profit bridge (USD)
+                    Mens E-Mail waterfall profit bridge (USD)
                   </h3>
                   <p className="mb-3 text-xs text-slate-500">
-                    Mens E-Mail vs Womens E-Mail under selected scenario inputs
+                    Decomposing incremental revenue through COGS and email cost to net incremental
+                    profit
                   </p>
-                  <EChart option={econChartOption} height={320} />
+                  <EChart option={econBridgeOption} height={320} />
                 </div>
               </div>
             </div>
@@ -1105,9 +1303,12 @@ export default function App() {
         )}
       </main>
 
-      <footer className="mx-auto max-w-7xl border-t border-slate-200 px-6 py-5 text-xs text-slate-500">
-        After the Send (DA04) | DuckDB + React + Vite + Tailwind CSS + ECharts | Hillstrom Email
-        Analytics Challenge (64,000 customers)
+      <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-6 py-5 text-xs text-slate-500">
+        <span>
+          After the Send (DA04) | DuckDB + React + Vite + Tailwind CSS + ECharts | Hillstrom Email
+          Analytics Challenge (64,000 customers)
+        </span>
+        <span className="tabular-nums">Source: {dataSourceLabel}</span>
       </footer>
     </div>
   );

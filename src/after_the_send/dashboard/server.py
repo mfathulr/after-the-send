@@ -12,6 +12,7 @@ from typing import Any
 import pandas as pd
 
 from after_the_send.analytics import (
+    bootstrap_mean_difference,
     estimate_segment_effects,
     run_primary_experiment_analysis,
     test_treatment_interactions,
@@ -47,6 +48,36 @@ def build_dashboard_payload(
 
     inference_df = run_primary_experiment_analysis(customer_df)
 
+    # Non-parametric bootstrap 95% CIs for spend robustness verification
+    robustness_rows = []
+    for cid, t_arm, c_arm in (
+        ("mens_vs_control", "Mens E-Mail", "No E-Mail"),
+        ("womens_vs_control", "Womens E-Mail", "No E-Mail"),
+        ("mens_vs_womens", "Mens E-Mail", "Womens E-Mail"),
+    ):
+        t_vals = customer_df.loc[customer_df["treatment_arm"] == t_arm, "spend"].to_numpy()
+        c_vals = customer_df.loc[customer_df["treatment_arm"] == c_arm, "spend"].to_numpy()
+        boot = bootstrap_mean_difference(
+            t_vals,
+            c_vals,
+            n_iterations=2000,
+            confidence_level=0.95,
+            seed=resolved.random_seed,
+        )
+        robustness_rows.append(
+            {
+                "contrast_id": cid,
+                "treatment_arm": t_arm,
+                "control_arm": c_arm,
+                "observed_ate": boot.observed_diff,
+                "bootstrap_ci_lower_95": boot.ci_lower,
+                "bootstrap_ci_upper_95": boot.ci_upper,
+                "bootstrap_se": boot.bootstrap_se,
+                "n_iterations": boot.n_iterations,
+                "seed": boot.seed,
+            }
+        )
+
     seg_mens = estimate_segment_effects(customer_df, treatment_arm="Mens E-Mail")
     seg_womens = estimate_segment_effects(customer_df, treatment_arm="Womens E-Mail")
     segments_df = pd.concat([seg_mens, seg_womens], ignore_index=True)
@@ -77,10 +108,25 @@ def build_dashboard_payload(
         },
         "overview": overview_df.to_dict(orient="records"),
         "inference": inference_df.fillna(value=0.0).to_dict(orient="records"),
+        "robustness": robustness_rows,
         "segments": segments_df.to_dict(orient="records"),
         "interactions": interactions_df.to_dict(orient="records"),
         "economic_assumptions": resolved.economic_assumptions,
     }
+
+
+def export_dashboard_snapshot(
+    settings: ProjectSettings | None = None,
+    db_path: Path | None = None,
+) -> Path:
+    """Export a static JSON snapshot to dashboards/web/public/ for static hosting."""
+    resolved = settings or load_settings()
+    payload = build_dashboard_payload(settings=resolved, db_path=db_path)
+    out_path = resolved.root_dir / "dashboards" / "web" / "public" / "dashboard-data.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    logger.info("Exported static dashboard snapshot to %s", out_path)
+    return out_path
 
 
 def _make_handler(web_dir: Path, payload_bytes: bytes) -> type[SimpleHTTPRequestHandler]:
