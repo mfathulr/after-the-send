@@ -90,18 +90,18 @@ Pre-specified hypotheses ($\alpha = 0.05$, 95% confidence level, 80% target powe
 
 ## 6. Acceptance Criteria
 
-- [ ] **Business requirements:** Business questions and stakeholder decisions documented.
-- [ ] **Experiment design:** Treatment arms, control, randomization, and estimands defined.
-- [ ] **Data acquisition:** Dataset ingestion is automated and reproducible.
-- [ ] **Data quality:** Schema validation, SRM test, and baseline balance checks implemented.
-- [ ] **Data engineering:** DuckDB SQL pipeline (`raw -> staging -> intermediate -> marts`) runs end-to-end.
-- [ ] **Metric dictionary:** All KPIs have consistent SQL and Python definitions.
-- [ ] **Exploratory analysis:** Customer profiles and outcomes explored in SQL and Notebooks.
-- [ ] **Statistical inference:** ATE, CIs, p-values, bootstrap, randomization inference, and Holm-Bonferroni implemented.
-- [ ] **Methodological validity:** ITT assumptions and causal limitations clearly documented.
-- [ ] **Advanced analytics:** Segment treatment effects, interaction tests, and uplift evaluation completed.
-- [ ] **Business intelligence:** Local interactive 4-page web dashboard running on localhost delivered.
-- [ ] **Economic evaluation:** Scenario-based profit and ROI calculations tested and documented.
-- [ ] **Business recommendations:** Actionable recommendations linked to statistical evidence and expected impact.
-- [ ] **Executive communication:** Executive summary and final reports completed.
-- [ ] **Reproducibility:** Full pipeline, tests (`pytest`), and documentation are reproducible locally.
+- [x] **Business requirements:** Business questions and stakeholder decisions documented.
+- [x] **Experiment design:** Treatment arms, control, randomization, and estimands defined.
+- [x] **Data acquisition:** Dataset ingestion is automated and reproducible.
+- [x] **Data quality:** Schema validation, SRM test, and baseline balance checks implemented.
+- [x] **Data engineering:** DuckDB SQL pipeline (`raw -> staging -> intermediate -> marts`) runs end-to-end.
+- [x] **Metric dictionary:** All KPIs have consistent SQL and Python definitions.
+- [x] **Exploratory analysis:** Customer profiles and outcomes explored in SQL and Notebooks.
+- [x] **Statistical inference:** ATE, CIs, p-values, bootstrap, randomization inference, and Holm-Bonferroni implemented.
+- [x] **Methodological validity:** ITT assumptions and causal limitations clearly documented.
+- [x] **Advanced analytics:** Segment treatment effects, interaction tests, and uplift evaluation completed.
+- [x] **Business intelligence:** Local interactive 4-page web dashboard running on localhost delivered.
+- [x] **Economic evaluation:** Scenario-based profit and ROI calculations tested and documented.
+- [x] **Business recommendations:** Actionable recommendations linked to statistical evidence and expected impact.
+- [x] **Executive communication:** Executive summary and final reports completed.
+- [x] **Reproducibility:** Full pipeline, tests (`pytest`), and documentation are reproducible locally.
