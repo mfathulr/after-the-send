@@ -613,16 +613,13 @@ export default function App() {
       <main className="mx-auto max-w-7xl px-6 py-6">
         {activeTab === "overview" && (
           <section className="space-y-6">
-            {/* Layer 1: Conclusion Headline + Anchored KPIs */}
-            <div className="max-w-4xl">
-              <h2 className="text-xl font-semibold tracking-tight text-slate-900">
-                Mens E-Mail generates +{fmtUsd(mensSpend.absolute_lift, 2)}/customer (+
-                {(mensSpend.relative_lift * 100).toFixed(0)}% vs control), outperforming Womens
-                E-Mail by +{fmtUsd(headToHeadSpend.absolute_lift, 2)}
+            {/* Layer 1: Compact Monitoring Header + Anchored KPIs */}
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+                Executive overview
               </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Intention-to-Treat monitoring across 64,000 randomized customers over 14 days
-                (zero-spend customers included in all averages).
+              <p className="text-xs text-slate-500">
+                14-day Intention-to-Treat monitoring | 64,000 randomized customers (including $0 spend)
               </p>
             </div>
 
@@ -835,14 +832,12 @@ export default function App() {
 
         {activeTab === "performance" && (
           <section className="space-y-6">
-            <div className="max-w-3xl">
-              <h2 className="text-xl font-semibold tracking-tight text-slate-900">
-                All three contrasts show statistically significant lift across visit, conversion,
-                and spend
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+                Experiment performance
               </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Switch outcome metrics below to inspect 95% confidence intervals, and verify Welch
-                parametric intervals against non-parametric bootstrap intervals.
+              <p className="text-xs text-slate-500">
+                Two-proportion z-test, Welch's t-test, Holm-Bonferroni, and 2,000-iteration bootstrap
               </p>
             </div>
 
@@ -990,13 +985,12 @@ export default function App() {
 
         {activeTab === "segments" && (
           <section className="space-y-6">
-            <div className="max-w-3xl">
-              <h2 className="text-xl font-semibold tracking-tight text-slate-900">
-                Subgroup spend lifts vary directionally, but wide CIs warrant formal interaction checks
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+                Customer response (HTE)
               </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Filter by campaign arm and pre-treatment dimension to inspect subgroup lift against
-                the H05 HC3-robust Wald interaction test.
+              <p className="text-xs text-slate-500">
+                Exploratory subgroup lift paired with H05 HC3-robust OLS Wald interaction tests
               </p>
             </div>
 
@@ -1091,14 +1085,12 @@ export default function App() {
 
         {activeTab === "economics" && (
           <section className="space-y-6">
-            <div className="max-w-3xl">
-              <h2 className="text-xl font-semibold tracking-tight text-slate-900">
-                Both campaigns remain profitable unless email cost exceeds{" "}
-                {fmtUsd(econMetrics.womens.breakEvenCost, 2)}/customer
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+                Business impact simulator
               </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Stress-test incremental profit and break-even thresholds under explicit cost and
-                margin assumptions (not observed in the Hillstrom dataset).
+              <p className="text-xs text-slate-500">
+                Assumption-driven profit bridge and break-even cost thresholds (cost &amp; margin not in dataset)
               </p>
             </div>
 
