@@ -17,7 +17,7 @@ flowchart LR
     B --> C["Validation & Quality Gate\n(Pandera, SRM, Baseline SMD)"]
     C --> D["DuckDB Analytical Storage\n(Raw -> Staging -> Intermediate -> Marts)"]
     D --> E["Python Analytics & Notebooks\n(EDA, ITT Inference, HTE, Uplift, Economics)"]
-    E --> F["Power BI Desktop\n(4-Page Decision Dashboard)"]
+    E --> F["Local Web Dashboard\n(4-Page Interactive UI on localhost)"]
     E --> G["Executive Reports\n(Markdown Findings & Recommendations)"]
 ```
 
@@ -32,7 +32,7 @@ flowchart LR
 | Statistical Inference | SciPy, Statsmodels | Z-tests, Welch's t-test, CIs, multiple testing, regression |
 | Uplift Modeling | scikit-uplift, scikit-learn | Exploratory heterogeneous treatment effect modeling |
 | Notebooks & Charts | Jupyter, Matplotlib, Plotly | Step-by-step analytical walkthroughs and visuals |
-| Business Intelligence | Power BI Desktop | Interactive executive reporting |
+| Business Intelligence | Local Web App (Python + DuckDB + Plotly.js) | Interactive 4-page executive reporting on localhost |
 | Testing | Pytest | Unit, data quality, statistical, and integration tests |
 
 ## 4. Data Modeling & Analytical Layers

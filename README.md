@@ -24,7 +24,7 @@ Every analytical step is implemented both in modular **DuckDB SQL / Python** pip
 - **Analytical Database:** DuckDB + modular SQL (`raw -> staging -> intermediate -> marts`)
 - **Data & Statistics:** Pandas, NumPy, SciPy, Statsmodels, Pandera, scikit-uplift
 - **Notebooks & Visualization:** Jupyter, Matplotlib, Plotly
-- **Business Intelligence:** Power BI Desktop (4-page dashboard blueprint & DAX measures)
+- **Business Intelligence:** Local Interactive Web Dashboard (Python HTTP/JSON API + DuckDB + Plotly.js on `localhost:8050`)
 - **Testing:** Pytest
 
 ## Project Structure
@@ -45,7 +45,7 @@ after-the-send/
 ├── sql/                    # Modular DuckDB SQL transformations & validations
 ├── src/after_the_send/     # Reusable Python package & CLI
 ├── notebooks/              # Step-by-step analysis notebooks (Bahasa Indonesia + English terms)
-├── dashboards/             # Power BI data model docs, DAX measures, design blueprint
+├── dashboards/             # Local interactive 4-page web dashboard (HTML/CSS/JS + DuckDB API)
 ├── docs/                   # Business, data, methodology, metrics, and decision docs
 ├── reports/                # Final executive reports & recommendations
 ├── tests/                  # Unit, data quality, statistical, and integration tests

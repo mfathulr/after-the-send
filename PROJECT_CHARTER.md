@@ -4,7 +4,7 @@
 **Domain:** Marketing & Growth Analytics
 **Repository:** `after-the-send`
 **Dataset:** MineThatData Hillstrom Email Analytics Challenge (64,000 randomized customers)
-**Execution Model:** Local-first (Python 3.12+, DuckDB, SQL, Jupyter Notebooks, Power BI Desktop)
+**Execution Model:** Local-first (Python 3.12+, DuckDB, SQL, Jupyter Notebooks, Local Web Dashboard)
 
 ## 1. Business Scenario
 
@@ -47,7 +47,7 @@ Observed outcomes were tracked for two weeks post-campaign (`visit`, `conversion
 - Intention-to-Treat (ITT) statistical inference, confidence intervals, bootstrap, randomization inference, and multiple-testing correction
 - Segment heterogeneity analysis, interaction testing, and exploratory uplift modeling
 - Scenario-based financial impact modeling
-- Power BI data model, DAX measures, and 4-page dashboard blueprint
+- Local interactive 4-page web dashboard (`localhost`) backed by DuckDB marts and live scenario simulator
 - Executive summary and business recommendations
 
 ### Out of Scope
@@ -100,7 +100,7 @@ Pre-specified hypotheses ($\alpha = 0.05$, 95% confidence level, 80% target powe
 - [ ] **Statistical inference:** ATE, CIs, p-values, bootstrap, randomization inference, and Holm-Bonferroni implemented.
 - [ ] **Methodological validity:** ITT assumptions and causal limitations clearly documented.
 - [ ] **Advanced analytics:** Segment treatment effects, interaction tests, and uplift evaluation completed.
-- [ ] **Business intelligence:** Power BI data model, DAX measures, and 4-page dashboard blueprint delivered.
+- [ ] **Business intelligence:** Local interactive 4-page web dashboard running on localhost delivered.
 - [ ] **Economic evaluation:** Scenario-based profit and ROI calculations tested and documented.
 - [ ] **Business recommendations:** Actionable recommendations linked to statistical evidence and expected impact.
 - [ ] **Executive communication:** Executive summary and final reports completed.
