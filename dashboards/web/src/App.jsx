@@ -532,12 +532,12 @@ export default function App() {
               {isDark ? (
                 <>
                   <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Light mode</span>
+                  <span>Light</span>
                 </>
               ) : (
                 <>
                   <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Dark mode</span>
+                  <span>Dark</span>
                 </>
               )}
             </button>
