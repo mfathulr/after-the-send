@@ -7,6 +7,7 @@ from collections.abc import Sequence
 
 from after_the_send import __version__
 from after_the_send.config import load_settings
+from after_the_send.dashboard import serve_dashboard
 from after_the_send.database import build_base_layers, build_marts, export_marts_to_csv
 from after_the_send.ingestion import ingest_hillstrom_dataset, load_raw_hillstrom
 from after_the_send.logging_utils import configure_logging
@@ -50,7 +51,15 @@ def build_parser() -> argparse.ArgumentParser:
         "marts",
         help="Build DuckDB analytical marts, run SQL checks, and export CSVs.",
     )
-    subparsers.add_parser("analyze", help="Run statistical and economic analyses (Phase 05-08).")
+
+    dash_parser = subparsers.add_parser(
+        "dashboard",
+        help="Launch the local interactive web dashboard on localhost.",
+    )
+    dash_parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1).")
+    dash_parser.add_argument("--port", type=int, default=8050, help="Bind port (default: 8050).")
+
+    subparsers.add_parser("analyze", help="Run statistical and economic analyses (Phase 08).")
     subparsers.add_parser("report", help="Generate executive report artifacts (Phase 08).")
     subparsers.add_parser("run-all", help="Execute the complete end-to-end pipeline.")
     return parser
@@ -94,6 +103,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "marts":
         build_marts(settings=settings)
         export_marts_to_csv(settings=settings)
+        return 0
+
+    if args.command == "dashboard":
+        serve_dashboard(host=args.host, port=args.port, settings=settings)
         return 0
 
     raise NotImplementedError(

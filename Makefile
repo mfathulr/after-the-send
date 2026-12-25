@@ -1,4 +1,4 @@
-.PHONY: sync ingest validate build marts analyze report run-all test lint
+.PHONY: sync ingest validate build marts dashboard analyze report run-all test lint
 
 sync:
 	uv sync
@@ -14,6 +14,9 @@ build:
 
 marts:
 	uv run after-the-send marts
+
+dashboard:
+	uv run after-the-send dashboard
 
 analyze:
 	uv run after-the-send analyze
