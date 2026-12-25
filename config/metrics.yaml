@@ -1,0 +1,19 @@
+metrics:
+  primary:
+    name: average_spend
+    label: Incremental Revenue per Customer (Spend ATE)
+    column: spend
+    denominator: assigned_customers
+    type: continuous
+  secondary:
+    name: conversion_rate
+    label: Conversion Rate (CR)
+    column: conversion
+    denominator: assigned_customers
+    type: binary
+  diagnostic:
+    name: visit_rate
+    label: Visit Rate (VR)
+    column: visit
+    denominator: assigned_customers
+    type: binary

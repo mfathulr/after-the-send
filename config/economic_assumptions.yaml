@@ -1,0 +1,23 @@
+# Explicit business assumptions for scenario-based economic impact modeling.
+# Note: The Hillstrom dataset does not contain actual campaign cost or COGS.
+# All values below are configurable assumptions, not observed dataset facts.
+
+baseline_scenario:
+  name: base_case
+  target_audience: 100000
+  email_cost_per_customer: 0.01
+  contribution_margin: 0.35
+
+scenarios:
+  - name: conservative
+    target_audience: 100000
+    email_cost_per_customer: 0.02
+    contribution_margin: 0.25
+  - name: base_case
+    target_audience: 100000
+    email_cost_per_customer: 0.01
+    contribution_margin: 0.35
+  - name: optimistic
+    target_audience: 100000
+    email_cost_per_customer: 0.005
+    contribution_margin: 0.45

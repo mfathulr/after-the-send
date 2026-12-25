@@ -1,0 +1,20 @@
+hillstrom:
+  name: MineThatData Hillstrom Email Analytics Challenge
+  source_url: https://www.minethatdata.com/Kevin_Hillstrom_MineThatData_E-MailAnalytics_DataMiningChallenge_2008.03.20.csv
+  documentation_url: https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html?m=0
+  raw_filename: hillstrom_email_challenge.csv
+  metadata_filename: hillstrom_ingestion_metadata.json
+  expected_rows: 64000
+  expected_columns:
+    - recency
+    - history_segment
+    - history
+    - mens
+    - womens
+    - zip_code
+    - newbie
+    - channel
+    - segment
+    - visit
+    - conversion
+    - spend

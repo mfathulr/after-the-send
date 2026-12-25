@@ -1,0 +1,17 @@
+project:
+  id: DA04
+  name: After the Send
+  slug: after-the-send
+  version: "0.1.0"
+  random_seed: 42
+
+paths:
+  data_raw: data/raw
+  data_processed: data/processed
+  data_exports: data/exports
+  database: database/after_the_send.duckdb
+  sql_dir: sql
+  artifacts_figures: artifacts/figures
+  artifacts_tables: artifacts/tables
+  artifacts_reports: artifacts/reports
+  reports_dir: reports
