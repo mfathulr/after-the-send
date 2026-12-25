@@ -7,6 +7,7 @@ from collections.abc import Sequence
 
 from after_the_send import __version__
 from after_the_send.config import load_settings
+from after_the_send.database import build_base_layers, build_marts, export_marts_to_csv
 from after_the_send.ingestion import ingest_hillstrom_dataset, load_raw_hillstrom
 from after_the_send.logging_utils import configure_logging
 from after_the_send.validation import run_full_validation, write_validation_report
@@ -43,9 +44,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     subparsers.add_parser(
         "build",
-        help="Build DuckDB raw, staging, and intermediate layers (Phase 03).",
+        help="Build DuckDB raw, staging, and intermediate layers.",
     )
-    subparsers.add_parser("marts", help="Build DuckDB analytical marts (Phase 03).")
+    subparsers.add_parser(
+        "marts",
+        help="Build DuckDB analytical marts, run SQL checks, and export CSVs.",
+    )
     subparsers.add_parser("analyze", help="Run statistical and economic analyses (Phase 05-08).")
     subparsers.add_parser("report", help="Generate executive report artifacts (Phase 08).")
     subparsers.add_parser("run-all", help="Execute the complete end-to-end pipeline.")
@@ -82,6 +86,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         json_path, md_path = write_validation_report(report, out_dir)
         logger.info("Validation reports saved to %s and %s", json_path, md_path)
         return 0 if report.overall_status == "PASS" else 1
+
+    if args.command == "build":
+        build_base_layers(settings=settings)
+        return 0
+
+    if args.command == "marts":
+        build_marts(settings=settings)
+        export_marts_to_csv(settings=settings)
+        return 0
 
     raise NotImplementedError(
         f"Command '{args.command}' is scheduled for an upcoming implementation phase."
