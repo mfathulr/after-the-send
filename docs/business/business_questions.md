@@ -1,0 +1,14 @@
+# Business Questions Mapping
+
+Every business question is mapped to its target metric, analytical method, and expected commercial decision before analysis begins.
+
+| ID | Business Question | Primary / Supporting Metric | Analytical Method | Expected Business Decision |
+| -- | ----------------- | --------------------------- | ----------------- | -------------------------- |
+| BQ01 | Is the experiment valid and free from randomization or data integrity defects? | Arm proportions, baseline SMD, missingness, rule violations | Chi-square goodness-of-fit (SRM), Standardized Mean Difference (SMD), Pandera & SQL checks | Go / caution / no-go gate for interpreting campaign results |
+| BQ02 | Do promotional emails increase customer website engagement? | Visit Rate (`Visit / Assigned Customers`), Absolute & Relative Lift | Two-proportion z-test, Wilson 95% CI | Assess whether email messaging successfully drives traffic |
+| BQ03 | Do promotional emails increase purchase conversion? | Conversion Rate (`Conversion / Assigned Customers`), Absolute & Relative Lift | Two-proportion z-test, Wilson 95% CI, Holm-Bonferroni check | Evaluate whether incremental visits convert into actual orders |
+| BQ04 | Do promotional emails generate incremental revenue per customer? | Average Spend (`Total Spend / Assigned Customers`), Spend ATE | Welch's t-test, bootstrap 95% CI, randomization inference, Holm-Bonferroni (H01, H02), covariate-adjusted regression sensitivity check | Determine whether sending emails produces statistically and practically meaningful revenue lift |
+| BQ05 | Which campaign performs better: Mens Email or Womens Email? | Difference in Spend ATE, Conversion Lift, and Visit Lift (`Mens vs Womens`) | Welch's t-test, two-proportion z-test, bootstrap 95% CI | Decide which campaign creative/category should be prioritized |
+| BQ06 | Which customer segments respond most strongly to the campaigns? | Segment-level Spend ATE, Conversion Lift, Qini / AUUC | Stratified ATE with 95% CIs, OLS/logit treatment-by-segment interaction tests, exploratory uplift models (S-Learner, T-Learner) | Identify high-response segments for targeted send policies vs broad sends |
+| BQ07 | Should we email all customers, target specific segments, or keep a holdout? | Incremental gain by targeting policy vs blanket send | Uplift curve / Qini evaluation, targeting policy simulation, interaction significance review | Define audience targeting strategy and ongoing holdout size |
+| BQ08 | What is the estimated economic impact at a 100,000-customer scale? | Incremental Revenue, Incremental Contribution, Incremental Profit, Incremental ROI | Scenario-based financial model (conservative, base case, optimistic) with explicit cost and margin assumptions | Inform campaign budget allocation and break-even cost thresholds |
