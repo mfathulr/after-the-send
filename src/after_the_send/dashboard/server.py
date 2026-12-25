@@ -112,11 +112,14 @@ def serve_dashboard(
     port: int = 8050,
     settings: ProjectSettings | None = None,
 ) -> None:
-    """Build live analytical payload from DuckDB and serve the web dashboard on localhost."""
+    """Build live analytical payload from DuckDB and serve the React/Vite dashboard on localhost."""
     resolved = settings or load_settings()
-    web_dir = resolved.root_dir / "dashboards" / "web"
+    web_dir = resolved.root_dir / "dashboards" / "web" / "dist"
     if not (web_dir / "index.html").is_file():
-        raise FileNotFoundError(f"Dashboard web assets not found in {web_dir}")
+        raise FileNotFoundError(
+            f"Built dashboard bundle not found in {web_dir}. "
+            "Run 'npm install && npm run build' inside dashboards/web first."
+        )
 
     logger.info("Building dashboard analytical payload from DuckDB...")
     payload = build_dashboard_payload(settings=resolved)

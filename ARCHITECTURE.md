@@ -32,7 +32,7 @@ flowchart LR
 | Statistical Inference | SciPy, Statsmodels | Z-tests, Welch's t-test, CIs, multiple testing, regression |
 | Uplift Modeling | scikit-uplift, scikit-learn | Exploratory heterogeneous treatment effect modeling |
 | Notebooks & Charts | Jupyter, Matplotlib, Plotly | Step-by-step analytical walkthroughs and visuals |
-| Business Intelligence | Local Web App (Python + DuckDB + Plotly.js) | Interactive 4-page executive reporting on localhost |
+| Business Intelligence | Modern Web App (React + Vite + Tailwind + ECharts + DuckDB API) | Interactive 4-page executive reporting on localhost |
 | Testing | Pytest | Unit, data quality, statistical, and integration tests |
 
 ## 4. Data Modeling & Analytical Layers

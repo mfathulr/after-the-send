@@ -24,7 +24,7 @@ Every analytical step is implemented both in modular **DuckDB SQL / Python** pip
 - **Analytical Database:** DuckDB + modular SQL (`raw -> staging -> intermediate -> marts`)
 - **Data & Statistics:** Pandas, NumPy, SciPy, Statsmodels, Pandera, scikit-uplift
 - **Notebooks & Visualization:** Jupyter, Matplotlib, Plotly
-- **Business Intelligence:** Local Interactive Web Dashboard (Python HTTP/JSON API + DuckDB + Plotly.js on `localhost:8050`)
+- **Business Intelligence:** Local Interactive Web App (React + Vite + Tailwind CSS + ECharts backed by DuckDB API on `localhost:8050`)
 - **Testing:** Pytest
 
 ## Project Structure
