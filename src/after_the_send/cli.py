@@ -7,7 +7,9 @@ from collections.abc import Sequence
 
 from after_the_send import __version__
 from after_the_send.config import load_settings
+from after_the_send.ingestion import ingest_hillstrom_dataset, load_raw_hillstrom
 from after_the_send.logging_utils import configure_logging
+from after_the_send.validation import run_full_validation, write_validation_report
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -24,8 +26,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("info", help="Display resolved project configuration.")
-    subparsers.add_parser("ingest", help="Download Hillstrom dataset (Phase 02).")
-    subparsers.add_parser("validate", help="Run data quality and SRM checks (Phase 02).")
+
+    ingest_parser = subparsers.add_parser(
+        "ingest",
+        help="Download Hillstrom dataset and write ingestion metadata.",
+    )
+    ingest_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Re-download the raw dataset even if it already exists locally.",
+    )
+
+    subparsers.add_parser(
+        "validate",
+        help="Run Pandera schema checks, SRM test, and baseline SMD balance report.",
+    )
     subparsers.add_parser(
         "build",
         help="Build DuckDB raw, staging, and intermediate layers (Phase 03).",
@@ -55,6 +70,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             settings.database_path,
         )
         return 0
+
+    if args.command == "ingest":
+        ingest_hillstrom_dataset(settings=settings, force=bool(args.force))
+        return 0
+
+    if args.command == "validate":
+        df = load_raw_hillstrom(settings=settings)
+        report = run_full_validation(df=df, settings=settings)
+        out_dir = settings.root_dir / settings.project["paths"]["artifacts_reports"]
+        json_path, md_path = write_validation_report(report, out_dir)
+        logger.info("Validation reports saved to %s and %s", json_path, md_path)
+        return 0 if report.overall_status == "PASS" else 1
 
     raise NotImplementedError(
         f"Command '{args.command}' is scheduled for an upcoming implementation phase."
