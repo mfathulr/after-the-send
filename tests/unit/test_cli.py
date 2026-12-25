@@ -1,8 +1,6 @@
 """Unit tests for the CLI entrypoint."""
 
-import pytest
-
-from after_the_send.cli import main
+from after_the_send.cli import build_parser, main
 
 
 def test_cli_info_command_succeeds() -> None:
@@ -10,6 +8,8 @@ def test_cli_info_command_succeeds() -> None:
     assert exit_code == 0
 
 
-def test_cli_unimplemented_command_raises_not_implemented() -> None:
-    with pytest.raises(NotImplementedError):
-        main(["analyze"])
+def test_cli_parser_registers_all_pipeline_subcommands() -> None:
+    parser = build_parser()
+    for cmd in ("info", "ingest", "validate", "build", "marts", "analyze", "report", "run-all"):
+        parsed = parser.parse_args([cmd])
+        assert parsed.command == cmd

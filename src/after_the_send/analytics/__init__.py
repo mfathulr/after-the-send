@@ -6,6 +6,11 @@ from after_the_send.analytics.descriptive import (
     summarize_outcomes_by_arm,
     summarize_spend_outliers,
 )
+from after_the_send.analytics.economics import (
+    EconomicImpactResult,
+    evaluate_economic_scenario,
+    run_economic_scenarios,
+)
 from after_the_send.analytics.experiment import (
     TreatmentEffectResult,
     estimate_continuous_effect,
@@ -31,6 +36,7 @@ from after_the_send.analytics.uplift import (
 
 __all__ = [
     "BootstrapResult",
+    "EconomicImpactResult",
     "RandomizationInferenceResult",
     "TreatmentEffectResult",
     "UpliftEvaluationResult",
@@ -40,11 +46,13 @@ __all__ = [
     "estimate_continuous_effect",
     "estimate_proportion_effect",
     "estimate_segment_effects",
+    "evaluate_economic_scenario",
     "evaluate_targeting_policy",
     "fit_evaluate_uplift_models",
     "holm_bonferroni_adjust",
     "prepare_baseline_features",
     "randomization_inference_test",
+    "run_economic_scenarios",
     "run_primary_experiment_analysis",
     "summarize_customer_profile",
     "summarize_outcomes_by_arm",
