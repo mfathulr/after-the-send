@@ -11,7 +11,11 @@ from after_the_send.dashboard import export_dashboard_snapshot, serve_dashboard
 from after_the_send.database import build_base_layers, build_marts, export_marts_to_csv
 from after_the_send.ingestion import ingest_hillstrom_dataset, load_raw_hillstrom
 from after_the_send.logging_utils import configure_logging
-from after_the_send.reporting import export_analysis_artifacts, run_analysis_suite
+from after_the_send.reporting import (
+    export_analysis_artifacts,
+    generate_executive_deck,
+    run_analysis_suite,
+)
 from after_the_send.validation import run_full_validation, write_validation_report
 
 
@@ -62,6 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers.add_parser("analyze", help="Run statistical, HTE, and economic analyses.")
     subparsers.add_parser("report", help="Export analytical summary tables and JSON reports.")
+    subparsers.add_parser("deck", help="Generate the 10-slide executive PPTX presentation deck.")
     subparsers.add_parser("run-all", help="Execute the complete end-to-end pipeline.")
     return parser
 
@@ -115,6 +120,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         results = run_analysis_suite(settings=settings)
         export_analysis_artifacts(results=results, settings=settings)
         export_dashboard_snapshot(settings=settings)
+        return 0
+
+    if args.command == "deck":
+        generate_executive_deck(settings=settings)
         return 0
 
     if args.command == "run-all":
