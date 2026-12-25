@@ -1,0 +1,119 @@
+# ==============================================================================
+# Sensitive files, credentials, and environment variables
+# ==============================================================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.secret
+*secret*
+*credentials*
+*token*
+!.env.example
+
+# ==============================================================================
+# AI assistant, agent, skills, and prompt configuration
+# ==============================================================================
+AI_WORKFLOW.md
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.cursor/
+.cursorrules
+.gemini/
+.agent/
+.agents/
+.claude/
+.codex/
+.windsurf/
+.github/copilot-instructions.md
+skills/
+.skills/
+
+# ==============================================================================
+# Internal planning, brief, notes, and audit docs
+# ==============================================================================
+PROJECT_BRIEF.md
+docs/brief/
+docs/audit/
+docs/internal/
+docs/notes/
+docs/planning/
+*audit*.md
+*AUDIT*.md
+
+# ==============================================================================
+# Python & uv
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ==============================================================================
+# Jupyter Notebooks
+# ==============================================================================
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# ==============================================================================
+# Data, DuckDB databases, Power BI binaries, and generated artifacts
+# ==============================================================================
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/exports/*
+!data/exports/.gitkeep
+database/*.duckdb
+database/*.duckdb.wal
+*.duckdb
+*.duckdb.wal
+dashboards/powerbi/*.pbix
+*.pbix
+artifacts/figures/*
+!artifacts/figures/.gitkeep
+artifacts/tables/*
+!artifacts/tables/.gitkeep
+artifacts/reports/*
+!artifacts/reports/.gitkeep
+
+# ==============================================================================
+# OS & IDE
+# ==============================================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
