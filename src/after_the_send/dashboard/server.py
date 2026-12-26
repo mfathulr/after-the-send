@@ -119,10 +119,10 @@ def export_dashboard_snapshot(
     settings: ProjectSettings | None = None,
     db_path: Path | None = None,
 ) -> Path:
-    """Export a static JSON snapshot to dashboards/web/public/ for static hosting."""
+    """Export a static JSON snapshot to dashboards/web/public/data/ for static hosting."""
     resolved = settings or load_settings()
     payload = build_dashboard_payload(settings=resolved, db_path=db_path)
-    out_path = resolved.root_dir / "dashboards" / "web" / "public" / "dashboard-data.json"
+    out_path = resolved.root_dir / "dashboards" / "web" / "public" / "data" / "dashboard-data.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     logger.info("Exported static dashboard snapshot to %s", out_path)

@@ -6,7 +6,7 @@
 
 ## Overview
 
-**After the Send** (DA04) is a local-first, reproducible marketing experimentation case study built around the [MineThatData Hillstrom Email Analytics Challenge](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html?m=0) dataset (64,000 randomized retail customers across three arms: **Mens Email**, **Womens Email**, and **No Email** control).
+**After the Send** is a local-first, reproducible marketing experimentation case study built around the [MineThatData Hillstrom Email Analytics Challenge](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html?m=0) dataset (64,000 randomized retail customers across three arms: **Mens Email**, **Womens Email**, and **No Email** control).
 
 Rather than stopping at basic conversion rate comparisons, this project evaluates the full causal and commercial impact of email campaigns:
 

@@ -2,7 +2,7 @@
 
 ## Development Workflow
 
-This repository is built phase by phase (Phase 00 through Phase 08). Every meaningful change should be committed incrementally with clear conventional commit messages:
+Every meaningful change should be committed incrementally with clear conventional commit messages:
 
 - `chore:` repository setup, configuration, tooling
 - `docs:` documentation, business context, reports

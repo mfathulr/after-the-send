@@ -1,6 +1,5 @@
 # Project Charter: After the Send
 
-**Project ID:** DA04
 **Domain:** Marketing & Growth Analytics
 **Repository:** `after-the-send`
 **Dataset:** MineThatData Hillstrom Email Analytics Challenge (64,000 randomized customers)

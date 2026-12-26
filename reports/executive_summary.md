@@ -1,6 +1,6 @@
 # Executive Summary: After the Send
 
-**Project:** After the Send (DA04: Marketing Experimentation & Incrementality Analytics)
+**Project:** After the Send (Marketing Experimentation & Incrementality Analytics)
 **Dataset:** MineThatData Hillstrom Email Analytics Challenge (64,000 randomized retail customers, 14-day observation window)
 
 ## Bottom Line

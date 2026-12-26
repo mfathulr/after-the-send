@@ -28,4 +28,4 @@ cd ../..
 uv run after-the-send dashboard
 ```
 
-For static portfolio hosting (GitHub Pages / Vercel), the app automatically falls back to `public/dashboard-data.json` whenever `/api/dashboard-data` is unavailable.
+For static portfolio hosting (Cloudflare Pages / GitHub Pages / Vercel), the app uses `base: "./"` and automatically falls back to `public/data/dashboard-data.json` whenever `/api/dashboard-data` is unavailable.

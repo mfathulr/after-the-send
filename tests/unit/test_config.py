@@ -12,7 +12,7 @@ def test_find_project_root_returns_directory_with_pyproject() -> None:
 
 def test_load_settings_reads_all_yaml_configs() -> None:
     settings = load_settings()
-    assert settings.project["project"]["id"] == "DA04"
+    assert settings.project["project"]["id"] == "after-the-send"
     assert settings.project["project"]["slug"] == "after-the-send"
     assert settings.random_seed == 42
     assert settings.data_sources["hillstrom"]["expected_rows"] == 64000

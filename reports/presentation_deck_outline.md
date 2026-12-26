@@ -1,4 +1,4 @@
-# Executive Presentation Deck Outline: After the Send (DA04)
+# Executive Presentation Deck Outline: After the Send
 
 > **Peran Dokumen:** Dokumen ini adalah blueprint **Decision Storytelling (Point-in-Time)** untuk rapat manajemen/direksi, terpisah secara sengaja dari **Web Dashboard** (`http://127.0.0.1:8050`) yang berfungsi untuk **Monitoring & Diagnostics** berulang.
 

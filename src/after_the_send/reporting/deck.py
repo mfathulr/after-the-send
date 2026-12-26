@@ -100,7 +100,7 @@ def _add_header(slide: Any, kicker: str, action_title: str, slide_num: int) -> N
     tf_f = f_box.text_frame
     tf_f.margin_left = tf_f.margin_top = 0
     p_f = tf_f.paragraphs[0]
-    p_f.text = "After the Send (DA04) | Hillstrom 64,000-Customer Randomized Email Experiment"
+    p_f.text = "After the Send | Hillstrom 64,000-Customer Randomized Email Experiment"
     p_f.font.name = FONT_FAMILY
     p_f.font.size = Pt(9.5)
     p_f.font.color.rgb = C_MUTED
@@ -461,7 +461,7 @@ def generate_executive_deck(
     p_tag = s1.shapes.add_textbox(Inches(0.55), Inches(0.85), Inches(3.2), Inches(0.5))
     tf = p_tag.text_frame
     p = tf.paragraphs[0]
-    p.text = "DA04 | EXECUTIVE DECISION DECK"
+    p.text = "EXECUTIVE DECISION DECK"
     p.font.name = FONT_FAMILY
     p.font.size = Pt(11)
     p.font.bold = True

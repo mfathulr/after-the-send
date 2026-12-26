@@ -1,7 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { BarChart3, SlidersHorizontal, Users } from "lucide-react";
 import HeaderActions from "./components/HeaderActions.jsx";
-import { fmtP, fmtPct, fmtUsd } from "./theme.js";
 
 const SimulatorView = lazy(() => import("./views/SimulatorView.jsx"));
 const SegmentsView = lazy(() => import("./views/SegmentsView.jsx"));
@@ -23,6 +22,8 @@ export default function App() {
   });
 
   const [activeTab, setActiveTab] = useState("simulator");
+  const [selectedArm, setSelectedArm] = useState("Mens E-Mail");
+  const [selectedDim, setSelectedDim] = useState("prior_category_preference");
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [isCompact, setIsCompact] = useState(
@@ -52,7 +53,7 @@ export default function App() {
         if (!cancelled) setData(json);
       } catch {
         try {
-          const fallback = await fetch("./dashboard-data.json");
+          const fallback = await fetch("./data/dashboard-data.json");
           if (!fallback.ok) throw new Error(`HTTP ${fallback.status}`);
           const json = await fallback.json();
           if (!cancelled) setData(json);
@@ -86,13 +87,22 @@ export default function App() {
     [data]
   );
 
+  const drillToSegments = (arm, dim = selectedDim) => {
+    if (arm === "Mens E-Mail" || arm === "Womens E-Mail") {
+      setSelectedArm(arm);
+    }
+    if (dim) setSelectedDim(dim);
+    setActiveTab("segments");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const headerMetadata = data
     ? `N = ${data.validity.row_count.toLocaleString()} | SRM p = ${data.validity.srm_p_value.toFixed(4)}`
     : "64,000 Randomized Customers";
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--app-bg)] text-[var(--app-ink-primary)] transition-colors">
-      {/* Two-Tier Dark Civic Watch Header */}
+      {/* Two-Tier Dark Header */}
       <header className="sticky top-0 z-20 bg-[var(--app-header-bg)] text-white shadow-sm">
         <div className="max-w-[1400px] mx-auto px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
@@ -161,73 +171,45 @@ export default function App() {
             Loading experiment analysis...
           </div>
         ) : (
-          <>
-            {/* Persistent Observed Experiment Anchor Strip */}
-            <div className="mb-6 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3.5">
-                <p className="text-xs font-medium text-[var(--app-ink-muted)]">
-                  Mens Campaign Incremental Spend
-                </p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--app-ink-primary)]">
-                  +{fmtUsd(mensSpend.absolute_lift, 2)}{" "}
-                  <span className="text-xs font-medium" style={{ color: "var(--app-good)" }}>
-                    (+{(mensSpend.relative_lift * 100).toFixed(0)}% vs control, Holm p{" "}
-                    {fmtP(mensSpend.p_value_holm_primary)})
-                  </span>
-                </p>
+          <Suspense
+            fallback={
+              <div className="py-12 text-center text-sm text-[var(--app-ink-muted)]">
+                Loading view...
               </div>
-
-              <div className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3.5">
-                <p className="text-xs font-medium text-[var(--app-ink-muted)]">
-                  Womens Campaign Incremental Spend
-                </p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--app-ink-primary)]">
-                  +{fmtUsd(womensSpend.absolute_lift, 2)}{" "}
-                  <span className="text-xs font-medium" style={{ color: "var(--app-good)" }}>
-                    (+{(womensSpend.relative_lift * 100).toFixed(0)}% vs control, Holm p{" "}
-                    {fmtP(womensSpend.p_value_holm_primary)})
-                  </span>
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3.5">
-                <p className="text-xs font-medium text-[var(--app-ink-muted)]">
-                  Control Group Baseline (14-Day Window)
-                </p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--app-ink-primary)]">
-                  {fmtUsd(controlArm.average_spend, 2)}{" "}
-                  <span className="text-xs font-normal text-[var(--app-ink-muted)]">
-                    (Visit {fmtPct(controlArm.visit_rate)} | Conversion{" "}
-                    {fmtPct(controlArm.conversion_rate, 2)})
-                  </span>
-                </p>
-              </div>
-            </div>
-
-            <Suspense
-              fallback={
-                <div className="py-12 text-center text-sm text-[var(--app-ink-muted)]">
-                  Loading view...
-                </div>
-              }
-            >
-              {activeTab === "simulator" && (
-                <SimulatorView
-                  data={data}
-                  mensSpend={mensSpend}
-                  womensSpend={womensSpend}
-                  isDark={isDark}
-                  isCompact={isCompact}
-                />
-              )}
-              {activeTab === "segments" && (
-                <SegmentsView data={data} isDark={isDark} isCompact={isCompact} />
-              )}
-              {activeTab === "inference" && (
-                <InferenceView data={data} isDark={isDark} isCompact={isCompact} />
-              )}
-            </Suspense>
-          </>
+            }
+          >
+            {activeTab === "simulator" && (
+              <SimulatorView
+                data={data}
+                mensSpend={mensSpend}
+                womensSpend={womensSpend}
+                controlArm={controlArm}
+                isDark={isDark}
+                isCompact={isCompact}
+                onDrillToSegments={drillToSegments}
+              />
+            )}
+            {activeTab === "segments" && (
+              <SegmentsView
+                data={data}
+                segArm={selectedArm}
+                setSegArm={setSelectedArm}
+                segDim={selectedDim}
+                setSegDim={setSelectedDim}
+                isDark={isDark}
+                isCompact={isCompact}
+              />
+            )}
+            {activeTab === "inference" && (
+              <InferenceView
+                data={data}
+                controlArm={controlArm}
+                isDark={isDark}
+                isCompact={isCompact}
+                onDrillToSegments={drillToSegments}
+              />
+            )}
+          </Suspense>
         )}
       </main>
 

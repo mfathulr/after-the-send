@@ -1,7 +1,7 @@
 {
   "meta": {
     "project_name": "After the Send",
-    "project_id": "DA04",
+    "project_id": "after-the-send",
     "dataset": "MineThatData Hillstrom Email Analytics Challenge",
     "observation_window_days": 14,
     "random_seed": 42
