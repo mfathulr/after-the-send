@@ -4,6 +4,9 @@
 
 > *A campaign that generates revenue is not necessarily a campaign that generates incremental revenue.*
 
+- **Live Interactive Readout & ROI Simulator:** https://after-the-send.pages.dev
+- **Executive Presentation Deck:** [reports/after_the_send_executive_deck.pptx](./reports/after_the_send_executive_deck.pptx)
+
 ## Overview
 
 **After the Send** is a local-first, reproducible marketing experimentation case study built around the [MineThatData Hillstrom Email Analytics Challenge](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html?m=0) dataset (64,000 randomized retail customers across three arms: **Mens Email**, **Womens Email**, and **No Email** control).
